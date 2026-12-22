@@ -1,0 +1,45 @@
+# Seaside Arcade
+
+Four original games in the spirit of the Amiga years, in a single HTML file with no
+libraries and no external assets. Graphics are drawn in code, and the music plays from
+8-bit samples the page computes itself.
+
+The names, art, levels and music were made for this project.
+
+| Game | What you do |
+|---|---|
+| **Dune Hopper** | Race a buggy over five beach stages and match your tyres to the sand |
+| **Tide Runners** | Race powerboats on five courses and upgrade your boat between races |
+| **Beacon Breaker** | Shatter eight sea-glass pictures with a bouncing light |
+| **Salvage Moon** | Fly into five caves, hook the cargo and tow it home |
+
+## Play
+
+Open `index.html` in a modern browser. No build step or server is needed.
+
+| Game | Left/Right (A/D) | Up (W) | Down (S) | Space |
+|---|---|---|---|---|
+| Dune Hopper | Steer | Accelerate | Brake | Change tyres |
+| Tide Runners | Steer | Accelerate | Brake | Turbo |
+| Beacon Breaker | Move mirror (or use the mouse) | Launch | - | Launch |
+| Salvage Moon | Rotate | Thrust | - | Hook or release cargo |
+
+P pauses, Q quits to the title while paused, Esc returns to the menu from a title screen,
+M mutes and C toggles scanlines. On touch screens, buttons appear automatically.
+
+High scores are stored in your browser only.
+
+## Development
+
+- `index.html`: everything, in numbered sections
+- `tests/autodrive.mjs`: drives every Dune Hopper stage without a browser
+- `tests/arcade.mjs`: plays every level of the other three games without a browser
+- `index.html?game=dune|tide|beacon|moon`: opens one game directly
+- `index.html?debug&game=moon&stage=3`: starts on a given stage
+- The drawing resolution drops automatically if the frame rate stays below 50
+- `PLAN.md`: the design and implementation plan
+
+## Hosting
+
+Import the repository in Netlify. `netlify.toml` holds the settings and publishes only
+`index.html`.

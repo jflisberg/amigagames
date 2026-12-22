@@ -1,0 +1,4 @@
+# Publishes only the game page, not the tests or notes.
+[build]
+  command = "mkdir -p dist && cp index.html dist/"
+  publish = "dist"
