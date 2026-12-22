@@ -178,3 +178,17 @@ hazards, the other is slower or clear. Players can start at any stage they have 
 - Writes only succeed if nobody else has written since the last read; otherwise it retries.
 - Scores are always saved on the device first and queued until the server has accepted them.
 - `LIMIT` in the function is the highest score accepted per game. Raise it if a game gets longer.
+
+## 14. Dune Hopper: stages 11-15
+
+| # | Stage | What's new |
+|---|---|---|
+| 11 | Mangrove Maze | Crabs walk across the road, two forks in a row, tide water |
+| 12 | Sandstorm Pass | Gusting crosswind (`wind` in the stage data), strongest in the air |
+| 13 | Glacier Gorge | Ice on narrow ledges, falling icicles, meltwater to jump |
+| 14 | Thunder Pier | Broken planks to jump, storm wind, flooding and heavy traffic |
+| 15 | World's End | Every hazard combined, four sections and the tightest time limit |
+
+- Wind starts calm and swings from side to side; the arrows under the clock show direction and strength.
+- In forks and on ledges, every hazard leaves a gap; `tests/autodrive.mjs` checks this for stages 11-15.
+- The stage picker shows three columns of five.

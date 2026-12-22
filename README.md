@@ -8,7 +8,7 @@ The names, art, levels and music were made for this project.
 
 | Game | What you do |
 |---|---|
-| **Dune Hopper** | Race a buggy over ten stages, match your tyres to the ground, jump obstacles and pick a side at forks |
+| **Dune Hopper** | Race a buggy over fifteen stages, match your tyres to the ground, jump obstacles and pick a side at forks |
 | **Tide Runners** | Race powerboats on five courses and upgrade your boat between races |
 | **Beacon Breaker** | Shatter eight sea-glass pictures with a bouncing light |
 | **Salvage Moon** | Fly into five caves, hook the cargo and tow it home |

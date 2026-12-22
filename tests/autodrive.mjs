@@ -19,7 +19,7 @@ const box = {
 };
 box.window = box;
 vm.runInNewContext(code, box);
-const { STAGES, newRace, stepRace, botInput, AU, game } = box.DH;
+const { STAGES, SP, buildTrack, newRace, stepRace, botInput, AU, game } = box.DH;
 
 let failed = false;
 const check = (ok, msg) => { if (!ok) { failed = true; console.log('  FAIL: ' + msg); } };
@@ -53,4 +53,12 @@ STAGES.forEach((st, i) => {
   console.log(`  budgets ${a.budget}, seconds left at gates ${a.left}; hard only ${hard.done ? hard.t.toFixed(1) + 's' : 'times out'}, soft only ${soft.done ? soft.t.toFixed(1) + 's' : 'times out'}`);
   check(a.done, 'the auto-driver should finish');
 });
+// Every hazard on the road (the fork sign is the divider, not a hazard in a lane) in stages 11-15 must leave a gap the buggy fits through.
+check(STAGES.length === 15, 'there should be 15 stages');
+for (let si = 10; si < STAGES.length; si++) for (const s of buildTrack(si).segs) for (const q of s.sp) {
+  const d = SP[q.n]; if (q.deco || q.n === 'fork' || !['crash', 'water', 'steam'].includes(d.kind) || Math.abs(q.x) > 1.6) continue;
+  const mid = s.fk ? Math.sign(q.x) * s.fk : 0, half = s.w - (s.rail ? .16 : 0), r = d.hit + .17;
+  const gap = Math.max(q.x - r - (mid - half), mid + half - (q.x + r));
+  check(gap > .25, `stage ${si + 1}: ${q.n} at segment ${s.i} leaves a gap of only ${gap.toFixed(2)}`);
+}
 process.exit(failed ? 1 : 0);
