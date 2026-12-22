@@ -148,3 +148,16 @@ drawing tools, touch buttons and a common title/game over/high score flow.
   fuel and hull. Fuel cans, mines and gas vents. Five caves.
 
 Ideas for later: a submarine shooter, a wind-up robot puzzle game and a platformer.
+
+## 11. Dune Hopper: stages 6-10
+
+| # | Stage | What's new |
+|---|---|---|
+| 6 | Driftwood Forest | Ramps over fallen trees, dense pines and mist |
+| 7 | Red Canyon | Narrow ledges, big jumps, falling rocks |
+| 8 | Monsoon Coast | The road floods as time passes, so the best tyres change |
+| 9 | Frozen Shore | Ice: fast, with very little grip |
+| 10 | Volcano Beach | Lava to jump, steam vents that push the buggy sideways |
+
+Forks (stages 2 and 5-10 have one each) split the road in two: one side is faster but has
+hazards, the other is slower or clear. Players can start at any stage they have reached.

@@ -63,8 +63,12 @@ const SURF = {
   packed: { name: 'PACKED SAND', grip: [.9, 1],   top: [.8, 1] },
   loose:  { name: 'LOOSE SAND',  grip: [.8, .45], top: [.82, .48] },
   wet:    { name: 'WET SAND',    grip: [.75, .6], top: [.85, .85] },
+  ice:    { name: 'ICE',         grip: [.42, .26], top: [.9, .82] },
   board:  { name: 'BOARDWALK',   grip: [.9, 1],   top: [.8, 1] }
 };
+const surfAt = (seg, x) => seg.fk > seg.w && x > 0 ? seg.alt : seg.surf;      // forks have one surface per branch
+const midAt = (seg, x) => seg.fk ? (x < 0 ? -seg.fk : seg.fk) : 0;
+const solid = d => d.kind === 'crash' || d.kind === 'water' || d.kind === 'steam';
 const bestTyre = s => (SURF[s].top[0] * SURF[s].grip[0] > SURF[s].top[1] * SURF[s].grip[1]) ? 0 : 1;
 
 /* ---------- 2. INPUT ---------- */
@@ -114,6 +118,12 @@ const AU = (() => {
       { ch: ['D2', 'E1', 'F#1m', 'G1'], bass: '0 . . 0 . . 0 . . 0 . . 12 . 0 .', arp: 'c . . c . . c . . c . . c . c .',
         dr: 'k . h k s . h . h k . h s . h s',
         lead: 'F#5 . . F#5 . . A5 . . F#5 . . D5 . . . | G#5 . . G#5 . . B5 . . G#5 . . E5 . . . | A5 . . F#5 . . C#5 . . F#5 . . A5 . . . | B5~ . . . . . . . G5> . . . D5 . B4 .' }
+    ] },
+    raceC: { bpm: 144, arpS: 'stab', order: [0, 0, 1, 0, 1], pats: [
+      { ch: ['B1m', 'G1', 'D2', 'A1'], bass: '0 . 0 . 0 12 . 0 . 0 . 0 12 . 7 .', arp: 'c . . c . . c . . . c . . c . .', dr: 'k . h . s . h k . k h . s . h h',
+        lead: 'B4 . D5 . F#5 . . D5 . . E5 . F#5 . . . | G5 . . F#5 . . D5 . B4 . . . D5 . . . | A5 . F#5 . D5 . . F#5 . . A5 . . . . . | E5~ . . . . . F#5 . E5 . C#5 . A4 . . .' },
+      { ch: ['E1m', 'B1m', 'G1', 'F#1'], bass: '0 . . 0 . . 0 . 12 . . 0 . . 7 .', arp: 'c . c . . c . c . c . . c . c .', dr: 'k . h k s . h . k . k h s . t t',
+        lead: 'E5 . . G5 . . B5 . . . A5 . G5 . . . | F#5 . . D5 . . B4 . . . D5 . F#5 . . . | G5 . . B4 . . D5 . . . G5 . A5 . . . | A#5~ . . . . . . . F#5> . . . C#5 . . .' }
     ] },
     tide: { bpm: 132, arpS: 'stab', order: [0, 1, 0, 2], pats: [
       { ch: ['D2m', 'D2m', 'G1', 'A1m'], bass: '0 . . 0 . 0 . . 12 . 0 . . 10 . 7', arp: '. . c . . c . . . . c . . c . .', dr: 'k . h . s . h k . h k . s . h h',
@@ -387,6 +397,23 @@ for (const [n, t, a, b] of [['gStart', 'START', '#19b3a2', '#0b6f7c'], ['gCheck'
   def(n, art(200, 100, ({ R, RR, V, H, g }) => { for (const x of [1, 192]) { RR(x, 4, 7, 96, 2, H(x, x + 7, '#ffffff', '#c5cde0', '#8790ab')); for (let y = 40; y < 100; y += 16) R(x, y, 7, 7, a); }
     RR(4, 6, 192, 28, 4, V(6, 34, a, b)); for (let i = 0; i < 47; i++) R(6 + i * 4, i & 1 ? 8 : 10, 4, 2, 'rgba(255,255,255,.8)'); text(t, 100, 15.5, '#fff', 2, 1, 'rgba(0,0,0,.35)', g); }, 5), ROAD * 2.5);
 
+def('pine', art(44, 78, ({ P, RR, V }) => { RR(19.5, 62, 5, 16, 1, '#5a3d2c'); for (let i = 0; i < 4; i++) { const y = 2 + i * 15, w = 10 + i * 4; P([[22, y], [22 + w, y + 24], [22 + w * .4, y + 21], [22, y + 25], [22 - w * .4, y + 21], [22 - w, y + 24]], V(y, y + 25, '#5f9a70', '#2c5f4c', '#1d4339')); } }), 1050);
+def('snowpine', art(44, 78, ({ P, RR, V }) => { RR(19.5, 62, 5, 16, 1, '#4d3b3c'); for (let i = 0; i < 4; i++) { const y = 2 + i * 15, w = 10 + i * 4; P([[22, y], [22 + w, y + 24], [22 + w * .4, y + 21], [22, y + 25], [22 - w * .4, y + 21], [22 - w, y + 24]], V(y, y + 25, '#ffffff', '#cfe6f4', '#4f8499')); } }), 1050);
+def('fern', art(40, 24, ({ g }) => { for (let i = 0; i < 9; i++) { const a = Math.PI * (1.08 + i * .105); g.strokeStyle = i & 1 ? '#4f8f5a' : '#79b56a'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(20, 24); g.quadraticCurveTo(20 + Math.cos(a) * 9, 9, 20 + Math.cos(a) * 18, 13 + Math.sin(a) * 7); g.stroke(); } }), 520);
+def('cactus', art(34, 56, ({ L }) => { for (const [c, t] of [['#2f6b4a', 8], ['#4f9a62', 5.4]]) { L(17, 7, 17, 53, c, t); L(17, 34, 6, 32, c, t * .8); L(6, 32, 6, 20, c, t * .8); L(17, 27, 28, 25, c, t * .8); L(28, 25, 28, 13, c, t * .8); } for (let y = 9; y < 52; y += 6) L(16, y, 16, y + 2, '#a8d68a', .8); }), 520);
+def('mesa', art(80, 60, ({ P, V, R }) => { P([[4, 60], [12, 14], [22, 6], [58, 4], [68, 16], [77, 60]], V(4, 60, '#f09a62', '#c4583e', '#83324a')); for (const [y, a, b] of [[18, 12, 68], [30, 9, 71], [43, 7, 74]]) R(a, y, b - a, 3, 'rgba(255,214,160,.35)'); P([[58, 4], [68, 16], [77, 60], [56, 60]], 'rgba(70,16,60,.3)'); }), 2300);
+def('palm', art(64, 80, ({ g, L }) => { g.strokeStyle = '#8a6a4c'; g.lineWidth = 4; g.beginPath(); g.moveTo(26, 80); g.quadraticCurveTo(27, 48, 35, 22); g.stroke(); for (let i = 0; i < 8; i++) { const a = Math.PI * (1.02 + i * .14) + .1; g.strokeStyle = ['#2f7a55', '#4aa066', '#6fbf72'][i % 3]; g.lineWidth = 5; g.beginPath(); g.moveTo(35, 22); g.quadraticCurveTo(35 + Math.cos(a) * 17, 8 + Math.sin(a) * 6, 35 + Math.cos(a) * 27, 32 + Math.sin(a) * 9); g.stroke(); } }), 1000);
+def('floe', art(50, 34, ({ P }) => { P([[1, 34], [6, 16], [17, 3], [27, 9], [38, 5], [49, 34]], '#8cc6e4'); P([[6, 16], [17, 3], [22, 20], [12, 34], [1, 34]], '#effaff'); P([[27, 9], [38, 5], [36, 24], [26, 34], [22, 20]], '#c3e6f6'); }), 520, .2, 'crash');
+def('boulder', art(40, 38, ({ E, O, P }) => { E(20, 20, 18.5, 17.5, O(20, 20, 20, '#f2b083', '#b8593f', '#5e2438')); P([[12, 10], [20, 8], [17, 16]], 'rgba(255,230,200,.35)'); P([[24, 22], [33, 20], [28, 30]], 'rgba(60,10,40,.3)'); }), 460, .19, 'crash');
+def('basalt', art(46, 60, ({ RR, H }) => { [[2, 26], [11, 10], [20, 2], [29, 14], [37, 30]].forEach(([x, y]) => RR(x, y, 9, 60 - y, 1.5, H(x, x + 9, '#6a6078', '#3c3448', '#211a2c'))); }), 700);
+def('bigLog', art(200, 17, ({ RR, V, E, L }) => { RR(2, 1, 194, 16, 7, V(1, 17, '#c9a57c', '#8a6447', '#48301f')); for (let i = 0; i < 16; i++) L(10 + i * 11, 4 + i * 5 % 10, 19 + i * 11, 4 + i * 5 % 10, 'rgba(60,34,18,.4)', .7); for (let i = 0; i < 9; i++) E(18 + i * 21, 2, 7, 1.7, '#6fa65a'); E(194, 9, 5, 7.4, '#e7cba4'); }), ROAD * 2.5, 1.3, 'wall');
+def('lava', art(200, 12, ({ P, V }) => { const e = (o, k) => Array.from({ length: 21 }, (_, i) => [i * 10, 6 + o + Math.sin(i * 2.3 + k) * 1.3]); P([...e(-4.4, 1), ...e(4.4, 2).reverse()], '#2a1420'); P([...e(-3, 1), ...e(3, 2).reverse()], V(1, 11, '#ff5a26', '#ffe06a', '#ff5a26')); }, 6, false), ROAD * 2.7, 1.4, 'wall');
+def('ramp', art(80, 20, ({ P, V, L }) => { P([[2, 20], [9, 3], [71, 3], [78, 20]], V(3, 20, '#ffd98a', '#e08a3c')); P([[9, 3], [71, 3], [72, 6], [8, 6]], '#fff3d0'); for (const x of [24, 40, 56]) { L(x - 6, 17, x, 10, '#c2374a', 2.6); L(x, 10, x + 6, 17, '#c2374a', 2.6); } }), 1050, .47, 'ramp');
+def('vent', art(60, 9, ({ E }) => { E(30, 4.5, 29, 4.3, '#3a2c40'); E(30, 4.5, 20, 2.8, '#120a1a'); E(30, 5, 13, 1.5, '#ff7a3c'); }, 6, false), 540, .24, 'steam');
+def('steam', art(50, 80, ({ g }) => { const f = radial('240,240,250', 64); for (let i = 0; i < 15; i++) { const q = i / 14, z = 12 + q * 22; g.globalAlpha = .75 - q * .5; g.drawImage(f, 25 + Math.sin(i * 2.4) * 8 * q - z / 2, 74 - q * 66 - z / 2, z, z); } }, 4, false), 700);
+def('fork', art(56, 44, ({ RR, L, V }) => { RR(26, 22, 4, 22, 1, '#7b829c'); RR(1, 2, 54, 24, 4, '#fff'); RR(2.8, 3.8, 50.4, 20.4, 3, V(3, 25, '#ffc94d', '#f0902c')); for (const d of [-1, 1]) { const x = 28 + d * 12; L(x - d * 7, 14, x + d * 8, 14, '#2a1a3e', 3); L(x + d * 8, 14, x + d * 3, 9, '#2a1a3e', 3); L(x + d * 8, 14, x + d * 3, 19, '#2a1a3e', 3); } }), 620, .2, 'crash');
+for (const n of ['pool', 'lava', 'vent', 'ramp', 'steam']) SP[n].flat = true;
+
 function radial(col, s = 64) { const [c, g] = mkc(s, s), l = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); l.addColorStop(0, `rgba(${col},1)`); l.addColorStop(.35, `rgba(${col},.5)`); l.addColorStop(1, `rgba(${col},0)`); g.fillStyle = l; g.fillRect(0, 0, s, s); return c; }
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 const SHADOW = radial('20,10,45'), GLOW = radial('255,214,130'), FLAME = radial('255,140,50'), puffs = {};
@@ -423,7 +450,7 @@ const STAGES = [
     sky: ['#2f7fe0', '#7fc4f8', '#e8f6ff'], sea: '#3a9ac0', far: '#9fb46a', near: '#d2b45c', gnd: ['#f0d488', '#e4c672'], sun: ['#ffffff', 90, 18],
     decor: [['grass', 'grass', 'fence'], ['grass']], dens: 5, rivals: 8,
     lay: t => { t.s(60); t.h(42, 1400); t.s(40); t.c(120, 3); t.sf('loose'); t.h(60, 900); t.c(140, -3); t.p('rock', .5); t.sf('packed'); t.s(50); t.h(40, 1500); t.s(40); t.p('log', -.45); t.c(130, 3.4); t.s(40); t.ck();
-      t.sf('loose'); t.c(120, 2.5, 600); t.s(40); t.p('rock', -.3); t.sf('packed'); t.h(40, 1500); t.h(40, 1500); t.s(50); t.p('rock', .5); t.c(150, -3.6, -600); t.sf('loose'); t.h(70, 1000); t.p('log', .4); t.c(120, 3); t.sf('packed'); t.s(70); t.ck();
+      t.sf('loose'); t.c(120, 2.5, 600); t.s(40); t.p('rock', -.3); t.sf('packed'); t.h(40, 1500); t.h(40, 1500); t.s(50); t.p('rock', .5); t.c(150, -3.6, -600); t.sf('loose'); t.h(70, 1000); t.p('log', .4); t.c(120, 3); t.sf('packed'); t.s(30); t.fk(130, 'packed', 'loose', 0, [[.3, -1, 'rock', .12], [.7, -1, 'log', -.1]]); t.s(30); t.ck();
       t.c(130, -4); t.s(30); t.h(38, 1600); t.s(50); t.p('rock', -.5); t.p('rock', .5); t.sf('loose'); t.c(160, 3); t.h(60, 800); t.sf('packed'); t.s(40); t.h(42, 1500); t.h(42, 1500); t.s(60); t.p('log', .4); t.c(120, -3.2); t.s(90); } },
   { name: 'LOW TIDE FLATS', hint: 'WET SAND SLIDES. STEER EARLY, DODGE POOLS', song: 'raceB', slack: 1.32,
     sky: ['#6c7f98', '#a3b2c0', '#dcdcd4'], sea: '#6f8d9e', far: '#7f8e98', near: '#a89c88', gnd: ['#b9ad96', '#aea28b'], sun: ['#f0ece0', 180, 60],
@@ -438,17 +465,49 @@ const STAGES = [
       t.pier(); t.s(60); t.h(50, 900); t.c(130, -4); t.p('crate', .3); t.s(50); t.c(110, 4.4); t.s(40); t.p('crate', -.3); t.c(120, -3.8); t.s(60); t.h(42, 1200); t.s(60); t.beach(); t.c(100, 3); t.p('log', -.4); t.s(40); t.ck();
       t.sf('loose'); t.c(120, -3); t.sf('packed'); t.s(30); t.pier(); t.s(60); t.c(100, 4.5); t.c(100, -4.5); t.p('crate', .35); t.s(60); t.c(130, 4); t.s(50); t.p('crate', 0); t.s(50); t.h(46, 1100); t.s(40); t.beach(); t.c(110, -3); t.s(90); } },
   { name: 'LIGHTHOUSE NIGHT', hint: 'WATCH THE ROAD WHEN THE BEAM SWEEPS BY', song: 'raceB', slack: 1.33, night: true,
-    sky: ['#080a28', '#1c2258', '#4a3f86'], sea: '#182a58', far: '#1b1d48', near: '#30305e', gnd: ['#8c80a0', '#827696'], sun: ['#f4f0d8', 70, 26],
+    sky: ['#080a28', '#1c2258', '#4a3f86'], sea: '#182a58', far: '#1b1d48', near: '#30305e', gnd: ['#8c80a0', '#827696'], sun: ['#f4f0d8', 70, 26], beam: true,
     decor: [['lamp', 'grass', 'hutB'], ['lamp', 'fence', 'rock']], dens: 9, rivals: 10,
     lay: t => { t.s(60); t.c(130, 3); t.h(42, 1400); t.s(40); t.sf('loose'); t.c(130, -3); t.p('rock', .4); t.sf('packed'); t.s(50); t.p('log', -.4); t.c(130, 3.8); t.sf('wet'); t.s(50); t.p('pool', .3); t.c(130, -3); t.sf('packed'); t.s(40); t.ck();
-      t.pier(); t.s(60); t.c(120, 4); t.p('crate', -.3); t.s(50); t.c(110, -4.2); t.s(50); t.beach(); t.sf('loose'); t.h(60, 1000); t.c(130, 3); t.p('rock', -.4); t.sf('packed'); t.h(40, 1500); t.s(50); t.p('rock', .4); t.c(120, -3.8); t.s(30); t.ck();
-      t.sf('wet'); t.c(150, 3.2); t.p('pool', 0); t.s(50); t.sf('loose'); t.c(120, -3.4); t.sf('packed'); t.h(40, 1600); t.s(40); t.p('log', .45); t.pier(); t.s(50); t.c(110, 4.4); t.p('crate', .3); t.s(40); t.beach(); t.c(120, -4); t.s(40); t.h(42, 1500); t.s(110); } }
+      t.pier(); t.s(60); t.c(120, 4); t.p('crate', -.3); t.s(50); t.c(110, -4.2); t.s(50); t.beach(); t.sf('loose'); t.h(60, 1000); t.c(130, 3); t.p('rock', -.4); t.sf('packed'); t.h(40, 1500); t.s(50); t.p('rock', .4); t.c(120, -3.8); t.s(20); t.fk(130, 'loose', 'packed', 0, [[.3, 1, 'rock', .12], [.7, 1, 'rock', -.12]]); t.s(20); t.ck();
+      t.sf('wet'); t.c(150, 3.2); t.p('pool', 0); t.s(50); t.sf('loose'); t.c(120, -3.4); t.sf('packed'); t.h(40, 1600); t.s(40); t.p('log', .45); t.pier(); t.s(50); t.c(110, 4.4); t.p('crate', .3); t.s(40); t.beach(); t.c(120, -4); t.s(40); t.h(42, 1500); t.s(110); } },
+  { name: 'DRIFTWOOD FOREST', hint: 'HIT THE RAMPS TO CLEAR THE FALLEN TREES', song: 'raceC', slack: 1.4, fog: .9,
+    sky: ['#7fa9a4', '#b9d2c2', '#e9ecd2'], sea: '#6f9a9c', far: '#5f8f7c', near: '#7d9a68', gnd: ['#9aae72', '#8b9f66'], sun: ['#fffbe0', 226, 58],
+    decor: [['pine', 'pine', 'pine'], ['fern', 'pine', 'fern']], dens: 3, rivals: 8,
+    lay: t => { t.s(60); t.c(110, 3); t.s(30); t.j('bigLog'); t.c(120, -3.6); t.p('rock', .4); t.c(110, 3.4); t.sf('loose'); t.c(110, -3); t.sf('packed'); t.s(40); t.j('bigLog', -.3); t.c(120, 3.6); t.ck();
+      t.c(110, -4); t.p('log', .4); t.s(30); t.fk(170, 'packed', 'loose', -1.5, [[.3, -1, 'log', .1], [.65, -1, 'rock', -.15]]); t.c(110, 4); t.s(30); t.j('bigLog', .3); t.h(50, 900); t.c(110, -3.4); t.s(40); t.ck();
+      t.sf('loose'); t.c(120, 3); t.sf('packed'); t.c(100, -4.2); t.s(30); t.p('rock', -.3); t.c(100, 4.2); t.s(30); t.j('bigLog'); t.s(20); t.j('bigLog', .25); t.c(130, -3); t.p('log', .4); t.s(90); } },
+  { name: 'RED CANYON', hint: 'NARROW LEDGES. LOOK UP FOR FALLING ROCKS', song: 'raceC', slack: 1.36, ridge: 'mesa',
+    sky: ['#3c4a9c', '#f08a6a', '#ffd9a0'], sea: '#c4684a', chasm: '#5c2440', far: '#b8543f', near: '#c96f4a', gnd: ['#e09a62', '#d28a54'], sun: ['#fff0c0', 96, 62],
+    decor: [['mesa', 'cactus', 'mesa'], ['cactus', 'rock']], dens: 8, rivals: 8,
+    lay: t => { t.s(60); t.c(120, 2.8); t.p('boulder', .4); t.h(40, 1700); t.s(40); t.ledge(); t.c(130, -3.4); t.s(40); t.p('boulder', .3); t.c(110, 3); t.beach(); t.s(30); t.h(38, 1700); t.s(40); t.p('boulder', -.4); t.c(120, -3); t.ck();
+      t.fk(180, 'loose', 'packed', 1.5, [[.25, 1, 'boulder', .15], [.5, 1, 'boulder', -.15], [.75, 1, 'rock', .1]]); t.s(30); t.p('ramp', 0); t.s(60); t.ledge(); t.c(120, 3.8); t.p('boulder', -.3); t.s(50); t.c(120, -3.8); t.beach(); t.h(40, 1800); t.s(50); t.ck();
+      t.sf('loose'); t.c(120, -3); t.sf('packed'); t.s(30); t.h(38, 1700); t.h(38, 1700); t.s(50); t.ledge(); t.c(120, 4); t.s(30); t.p('boulder', .3); t.s(40); t.p('boulder', -.3); t.c(120, -3.4); t.beach(); t.s(30); t.p('ramp', .2); t.s(60); t.c(110, 3); t.s(90); } },
+  { name: 'MONSOON COAST', hint: 'THE ROAD FLOODS AS THE STORM GROWS', song: 'raceC', slack: 1.5, rain: true,
+    sky: ['#26344c', '#4a6076', '#8a9c9e'], sea: '#3f6270', far: '#4a6468', near: '#62805f', gnd: ['#8a9a6a', '#7c8c5e'], sun: ['#c8d4d4', 250, 40],
+    decor: [['palm', 'palm', 'hutB'], ['palm', 'fern']], dens: 6, rivals: 8,
+    lay: t => { t.s(60); t.c(130, 2.8); t.s(50); t.p('pool', .4); t.c(130, -3); t.sf('loose'); t.s(70); t.sf('packed'); t.c(120, 3.2); t.p('log', -.4); t.s(60); t.p('pool', -.3); t.c(120, -2.6); t.ck();
+      t.s(30); t.c(120, 3.4); t.p('pool', .1); t.s(50); t.h(42, 1500); t.s(40); t.fk(170, 'loose', 'packed', 1.2, [[.3, 1, 'pool', 0], [.7, 1, 'log', .1]]); t.c(130, -3.4); t.p('rock', .4); t.s(60); t.ck();
+      t.c(120, 3); t.p('pool', -.4); t.sf('loose'); t.s(80); t.sf('packed'); t.c(120, -3.6); t.s(40); t.p('pool', .3); t.s(30); t.p('log', -.4); t.c(130, 3.2); t.h(42, 1500); t.s(50); t.c(110, -2.8); t.s(90); } },
+  { name: 'FROZEN SHORE', hint: 'ICE SLIDES A LONG WAY. STEER EARLY', song: 'raceB', slack: 1.42, night: true, snow: true, aurora: true,
+    names: { packed: 'HARD SNOW', loose: 'DEEP SNOW' }, road: { packed: ['#c3d3ea', '#dce8f6'], loose: ['#f4f8ff', '#ffffff'] },
+    sky: ['#0a1238', '#1d3a6a', '#5a8fa8'], sea: '#2a5a80', far: '#6a8cb4', near: '#a8c4dc', gnd: ['#dfeaf6', '#cddcec'], sun: ['#f0f6ff', 250, 30],
+    decor: [['snowpine', 'snowpine', 'lamp'], ['snowpine', 'floe']], dens: 6, rivals: 7,
+    lay: t => { t.s(60); t.c(120, 2.6); t.sf('ice'); t.s(60); t.c(140, -2); t.p('floe', .4); t.s(50); t.sf('packed'); t.h(42, 1400); t.s(40); t.sf('loose'); t.c(120, 3); t.sf('ice'); t.c(130, -2.2); t.s(40); t.p('floe', -.4); t.s(30); t.ck();
+      t.sf('packed'); t.c(120, 3.4); t.s(30); t.fk(180, 'ice', 'loose', -1, [[.35, -1, 'floe', .12], [.7, -1, 'floe', -.15]]); t.sf('packed'); t.s(40); t.h(40, 1500); t.s(40); t.sf('ice'); t.c(150, 2.4); t.p('floe', 0); t.s(70); t.sf('packed'); t.c(110, -3.2); t.ck();
+      t.sf('ice'); t.c(140, 2.2); t.c(140, -2.2); t.s(40); t.p('floe', .4); t.sf('loose'); t.s(80); t.h(50, 900); t.sf('ice'); t.s(40); t.c(140, 2.4); t.sf('packed'); t.c(110, -3.4); t.s(90); } },
+  { name: 'VOLCANO BEACH', hint: 'JUMP THE LAVA. STEAM THROWS YOU SIDEWAYS', song: 'raceC', slack: 1.36, night: true, ember: true, ridge: 'volcano',
+    names: { packed: 'BLACK SAND', loose: 'DEEP ASH' }, road: { packed: ['#6a5f74', '#7d7188'], loose: ['#b0a2ac', '#c0b3ba'] },
+    sky: ['#1a0b24', '#5a1a3a', '#e0603c'], sea: '#d8502a', chasm: '#d8481f', far: '#2f1a34', near: '#4a2a44', gnd: ['#5c4a60', '#4f3f54'], sun: ['#ffb080', 60, 40],
+    decor: [['basalt', 'basalt', 'rock'], ['basalt', 'lamp']], dens: 7, rivals: 9,
+    lay: t => { t.s(60); t.c(120, 3); t.s(30); t.j('lava'); t.p('vent', -.3); t.c(130, -3.4); t.sf('loose'); t.c(110, 3); t.sf('packed'); t.s(30); t.j('lava', .3); t.p('vent', .4); t.h(42, 1500); t.s(40); t.ck();
+      t.ledge(); t.c(130, 3.8); t.s(40); t.p('boulder', .3); t.c(120, -3.8); t.beach(); t.s(30); t.j('lava', -.3); t.fk(180, 'packed', 'loose', 1.5, [[.25, -1, 'vent', .1], [.5, -1, 'boulder', -.15], [.75, -1, 'vent', -.1]]); t.s(40); t.c(110, 3.6); t.ck();
+      t.sf('loose'); t.c(120, -3); t.sf('packed'); t.s(30); t.j('lava'); t.s(10); t.j('lava', .25); t.ledge(); t.c(120, 4); t.s(30); t.p('boulder', -.3); t.c(120, -4); t.beach(); t.h(40, 1700); t.s(40); t.p('vent', 0); t.s(30); t.j('lava', -.2); t.c(110, 3); t.s(90); } }
 ];
 
 function buildTrack(si) {
-  const st = STAGES[si], segs = []; let y = 0, surf = 'packed', w = 1, gates = [];
+  const st = STAGES[si], segs = []; let y = 0, surf = 'packed', w = 1, rail = 0, fk = 0, alt = 'packed', gates = [];
   const ease = t => (1 - Math.cos(Math.PI * t)) / 2;
-  const add = (curve, yy) => segs.push({ i: segs.length, curve, y: yy, surf, w, sp: [], X: 0, Y: 0, S: 0, clip: 0 });
+  const add = (curve, yy) => segs.push({ i: segs.length, curve, y: yy, surf, w, rail, fk, alt, sp: [], X: 0, Y: 0, S: 0, clip: 0 });
   const gate = n => { segs[segs.length - 1].sp.push({ n, x: 0 }); gates.push(segs.length - 1); };
   const t = {
     s: n => { for (let i = 0; i < n; i++) add(0, y); },
@@ -457,7 +516,11 @@ function buildTrack(si) {
     h: (n, dh) => { t.c(n, 0, dh); t.c(n, 0, -dh); },
     sf: v => surf = v,
     p: (n, x) => segs[segs.length - 1].sp.push({ n, x }),
-    pier: () => { surf = 'board'; w = .78; }, beach: () => { surf = 'packed'; w = 1; },
+    pier: () => { surf = 'board'; w = .78; rail = 1; }, ledge: () => { surf = 'packed'; w = .8; rail = 2; }, beach: () => { surf = 'packed'; w = 1; rail = 0; },
+    j: (n, x = 0) => { t.p('ramp', x); t.s(9); t.p(n, 0); t.s(46); },               // ramp, then something to clear
+    fk: (n, l, r, c, items) => { const was = surf, e = 34, a = segs.length; surf = alt = 'packed';
+      for (let i = 0; i < n + e * 2; i++) { const q = ease(Math.min(1, Math.min(i, n + e * 2 - i) / e)); fk = q * .95; w = 1 - q * .42; const body = i >= e && i < e + n; surf = body ? l : 'packed'; alt = body ? r : 'packed'; add(c * ease(Math.min(1, Math.min(i, n + e * 2 - i) / 50)), y); }
+      fk = 0; w = 1; surf = was; segs[a + e - 6].sp.push({ n: 'fork', x: 0 }); for (const [f, side, name, o] of items) segs[a + e + Math.round(f * n)].sp.push({ n: name, x: side * .95 + o }); },
     ck: () => { t.s(12); gate('gCheck'); t.s(20); }
   };
   t.s(24); gate('gStart'); st.lay(t); gate('gFinish'); t.beach(); t.s(DRAW + 60);
@@ -465,12 +528,13 @@ function buildTrack(si) {
   for (let i = 12; i < segs.length; i++) {
     const s = segs[i], r = hash(i * 3 + si * 991);
     if (s.surf === 'board') { if (i % 5 === 0) s.sp.push({ n: 'post', x: -s.w - .1 }, { n: 'post', x: s.w + .1 }); if (i % 40 === 0) s.sp.push({ n: 'lantern', x: (i % 80 ? 1 : -1) * (s.w + .2) }); continue; }
-    if (r < 1 / st.dens * 1.6) { const side = hash(i + 5) < .5 ? -1 : 1, near = hash(i + 9) < .4, list = st.decor[near ? 1 : 0];
+    if (s.rail) { if (i % 6 === 0) s.sp.push({ n: 'rock', x: -s.w - .32, deco: 1 }, { n: 'rock', x: s.w + .32, deco: 1 }); continue; }
+    if (r < 1 / st.dens * 1.6) { const side = hash(i + 5) < .5 ? -1 : 1, near = hash(i + 9) < .4 && !s.fk, list = st.decor[near ? 1 : 0];
       s.sp.push({ n: list[Math.floor(hash(i + 77) * list.length)], x: side * (near ? 1.45 + hash(i + 3) * .5 : 2.1 + hash(i + 3) * 2.4) }); }
   }
   // time budget for each section, from the best possible speed on its surfaces
   const budget = [];
-  for (let g = 1; g < gates.length; g++) { let q = 0; for (let i = gates[g - 1]; i < gates[g]; i++) { const s = segs[i].surf; q += SL / (MAX * SURF[s].top[bestTyre(s)]); } budget.push(Math.ceil(q * st.slack + (g === 1 ? 4 : 0))); }
+  for (let g = 1; g < gates.length; g++) { let q = 0; for (let i = gates[g - 1]; i < gates[g]; i++) { const best = k => SURF[k].top[bestTyre(k)], s = segs[i]; q += SL / (MAX * (s.fk > s.w ? Math.max(best(s.surf), best(s.alt)) : best(s.surf))); } budget.push(Math.ceil(q * st.slack + (g === 1 ? 4 : 0))); }
   return { segs, gates, budget, st, si };
 }
 
@@ -484,7 +548,8 @@ function buildBackdrop(si) {
     R(0, 0, W + 12, HORIZON + 20, V(0, HORIZON, ...st.sky));
     if (st.night) for (let i = 0; i < 130; i++) E(hash(i) * W, hash(i + 200) * 92, .25 + hash(i + 7) * .45, .25 + hash(i + 7) * .45, `rgba(255,255,255,${.3 + hash(i + 3) * .7})`);
     for (const [r, a] of [[120, st.night ? .22 : .5], [42, .55]]) { const l = g.createRadialGradient(sx, sy, 0, sx, sy, r); l.addColorStop(0, `rgba(${sc},${a})`); l.addColorStop(1, `rgba(${sc},0)`); g.fillStyle = l; g.fillRect(0, 0, W + 12, HORIZON + 20); }
-    E(sx, sy, sr, sr, st.sun[0]); if (st.night) for (const [x, y, r] of [[-4, -3, 2.4], [3, 2, 3], [-2, 5, 1.6]]) E(sx + x, sy + y, r, r, 'rgba(150,150,190,.35)');
+    E(sx, sy, sr, sr, st.sun[0]); if (st.aurora) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 3; k++) for (let x = -4; x < W + 12; x += 2) { const y = 34 + k * 13 + Math.sin(x * .021 + k * 2) * 13, h = 26 + 12 * Math.sin(x * .05 + k), l = g.createLinearGradient(0, y - h, 0, y + 7), c = ['90,255,190', '80,200,255', '190,120,255'][k]; l.addColorStop(0, `rgba(${c},0)`); l.addColorStop(.8, `rgba(${c},.3)`); l.addColorStop(1, `rgba(${c},0)`); g.fillStyle = l; g.fillRect(x, y - h, 2, h + 7); } g.globalCompositeOperation = 'source-over'; }
+    if (st.night) for (const [x, y, r] of [[-4, -3, 2.4], [3, 2, 3], [-2, 5, 1.6]]) E(sx + x, sy + y, r, r, 'rgba(150,150,190,.35)');
   }, RS, false);
   const cl = si === 3 ? '255,170,140' : si === 2 ? '232,236,240' : st.night ? '70,70,130' : '255,255,255';
   const puff = radial(cl, 128);
@@ -497,15 +562,18 @@ function buildBackdrop(si) {
     g.lineTo(640, 60); g.fill(); if (after) after(k);
   }, RS, false);
   const far2 = ridge(13, 6, mix(st.far, hazeCol, .55), mix(st.far, hazeCol, .75), si + 8);
-  const far = ridge(6, 5, mix(st.far, hazeCol, .1), mix(st.far, hazeCol, .5), si * 2 + 1, ({ R, E, V }) => { R(0, 51, 640, 9, V(51, 60, mix(st.sea, hazeCol, .5), st.sea)); for (let i = 0; i < 170; i++) E(hash(i) * 640, 52 + hash(i + 9) * 8, 2 + hash(i + 4) * 4, .25, `rgba(${sc},.5)`); });
-  const near = ridge(4, 3, mix(st.near, LIGHT, st.night ? 0 : .15), mix(st.gnd[0], hazeCol, .72), si + 4, ({ RR, R, E, P, H }) => { if (!st.night) return; const x = 480;
+  const far = ridge(6, 5, mix(st.far, hazeCol, .1), mix(st.far, hazeCol, .5), si * 2 + 1, ({ R, E, V }) => { R(0, 51, 640, 9, V(51, 60, mix(st.sea, hazeCol, .5), st.sea)); for (let i = 0; i < 170; i++) E(hash(i) * 640, 52 + hash(i + 9) * 8, 2 + hash(i + 4) * 4, .25, `rgba(${sc},.5)`); }, ({ P, V, E, L, g }) => {
+    if (st.ridge === 'mesa') for (let i = 0; i < 11; i++) { const x = i * 58 + hash(i) * 26, w = 20 + hash(i + 5) * 26, h = 18 + hash(i + 8) * 24; P([[x - 5, 60], [x, 60 - h], [x + w, 60 - h], [x + w + 6, 60]], V(60 - h, 60, mix(st.far, LIGHT, .12), mix(st.far, hazeCol, .5))); P([[x + w * .7, 60 - h], [x + w, 60 - h], [x + w + 6, 60], [x + w * .75, 60]], 'rgba(70,16,60,.2)'); }
+    if (st.ridge === 'volcano') { const x = 330; P([[x - 90, 60], [x - 36, 26], [x - 13, 5], [x + 13, 5], [x + 38, 27], [x + 96, 60]], V(5, 60, '#5a2a3e', '#2a142c')); E(x, 5.4, 13, 2, '#ffd06a'); for (const [a, b, c] of [[-6, 24, -16], [3, 34, 8], [8, 18, 22]]) { g.strokeStyle = '#ff7a32'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + a, 6); g.quadraticCurveTo(x + a * 1.4, 6 + b * .5, x + c, 6 + b); g.stroke(); } } });
+  const near = ridge(4, 3, mix(st.near, LIGHT, st.night ? 0 : .15), mix(st.gnd[0], hazeCol, .72), si + 4, ({ RR, R, E, P, H }) => { if (!st.beam) return; const x = 480;
     P([[x, 13], [x + 8, 13], [x + 10.5, 60], [x - 2.5, 60]], H(x - 2, x + 10, '#c9cbe8', '#8a8cba', '#474a78')); for (const y of [19, 33, 47]) P([[x - (y - 13) * .053, y], [x + 8 + (y - 13) * .053, y], [x + 8 + (y - 6) * .053, y + 7], [x - (y - 6) * .053, y + 7]], H(x - 2, x + 10, '#d95a78', '#8a2f56', '#4a1c40'));
     RR(x - 2, 11, 12, 2, .8, '#20224a'); RR(x + 1, 5, 6, 6, 1, '#fffbd0'); P([[x, 5], [x + 4, 1], [x + 8, 5]], '#20224a'); });
   const vig = art(W, H, ({ g }) => { const l = g.createRadialGradient(W / 2, H * .52, H * .42, W / 2, H * .52, H * .86); l.addColorStop(0, 'rgba(20,8,50,0)'); l.addColorStop(1, `rgba(20,8,50,${st.night ? .6 : .36})`); g.fillStyle = l; g.fillRect(0, 0, W, H); }, 1, false);
   bg = { sky, clouds, far2, far, near, vig };
 }
-const ROADC = { packed: ['#cf9656', '#dba869'], loose: ['#f7e09a', '#fdebb4'], wet: ['#6d7486', '#8d99ac'], board: ['#a8744a', '#7d5030'] };
-const EDGE = { packed: ['#fff6e4', '#f0644c'], loose: ['#fff6d4', '#e2bd62'], wet: ['#d5e8ef', '#7f8ea2'], board: ['#6d4528', '#6d4528'] };
+const ROADC = { packed: ['#cf9656', '#dba869'], loose: ['#f7e09a', '#fdebb4'], wet: ['#6d7486', '#8d99ac'], ice: ['#93cbe8', '#bfe6f8'], board: ['#a8744a', '#7d5030'] };
+const EDGE = { packed: ['#fff6e4', '#f0644c'], loose: ['#fff6d4', '#e2bd62'], wet: ['#d5e8ef', '#7f8ea2'], ice: ['#ffffff', '#5fa4d4'], board: ['#6d4528', '#6d4528'] };
+const roadCol = (st, k) => (st.road && st.road[k]) || ROADC[k];
 function rect(x, y, w, h, c) { G.fillStyle = c; G.fillRect(x, y, w, h); }
 const snap = y => Math.round(y * RS) / RS;
 // trapezoid between two whole pixel rows, so neighbouring pieces meet without a seam
@@ -520,22 +588,22 @@ function drawSprite(n, seg, x, wy, lvl, glowOn) {
   const h = w * s.c.height / s.c.width, cx = seg.X + x * ROAD * sc, dx = cx - w / 2, dy = seg.Y - (wy || 0) * sc - h;
   if (dx > W + 8 || dx + w < -8 || w > 1400) return;
   const vis = Math.min(h, seg.clip - dy); if (vis <= 0) return;
-  if (w > 4 && s.kind !== 'water' && n[0] !== 'g' && seg.Y < seg.clip + 1 && seg.surf !== 'board' || n[0] === 'r' && n.length === 2) { G.globalAlpha = .5; G.drawImage(SHADOW, dx - w * .08, seg.Y - w * .1, w * 1.3, w * .2); G.globalAlpha = 1; }
+  if (w > 4 && !s.flat && n !== 'gStart' && n !== 'gCheck' && n !== 'gFinish' && !(wy > 40) && seg.Y < seg.clip + 1 && !seg.rail || n[0] === 'r' && n.length === 2) { G.globalAlpha = .5; G.drawImage(SHADOW, dx - w * .08, seg.Y - w * .1, w * 1.3, w * .2); G.globalAlpha = 1; }
   const im = spImg(s, lvl, w * RS);
   G.drawImage(im, 0, 0, im.width, Math.max(1, im.height * vis / h), dx, dy, w, vis);
   if (glowOn && w > 1.5) glow(GLOW, cx, dy + h * (n === 'lamp' ? .14 : .35), w * 1.7, .6);
 }
 function renderWorld(R) {
   const T = R.T, P = R.P, st = T.st, segs = T.segs, camZ = Math.max(0, P.z - PZ), base = Math.floor(camZ / SL), pct = camZ / SL - base;
-  const gy = groundAt(T, P.z), camY = gy + CAMH + (P.y - gy) * .55, camX = P.x * ROAD, beam = st.night ? Math.max(0, Math.sin(clock * 1.1)) ** 6 : 0;
+  const gy = groundAt(T, P.z), camY = gy + CAMH + (P.y - gy) * .55, camX = P.x * ROAD, beam = st.beam ? Math.max(0, Math.sin(clock * 1.1)) ** 6 : 0;
   const shk = R.shake > 0 && !game.paused ? R.shake * 4 : 0;
   G.save(); G.translate(snap(Math.sin(clock * 71) * shk), snap(Math.cos(clock * 57) * shk));
   G.drawImage(bg.sky, -6, -6, W + 12, HORIZON + 20);
   layer(bg.clouds, R.sky * .4 + clock * 2, 14); layer(bg.far2, R.sky * .7, HORIZON - 59); layer(bg.far, R.sky, HORIZON - 59);
-  if (st.night) { const lx = ((480 - R.sky * 1.9) % 640 + 640) % 640 + 4, a = Math.sin(clock * 1.1 - 1.57), ly = HORIZON - 51;
+  if (st.beam) { const lx = ((480 - R.sky * 1.9) % 640 + 640) % 640 + 4, a = Math.sin(clock * 1.1 - 1.57), ly = HORIZON - 51;
     for (const o of [0, -640]) { const x = lx + o, e = x + a * 330, l = G.createLinearGradient(x, 0, e + .01, 0); l.addColorStop(0, 'rgba(255,248,196,.6)'); l.addColorStop(1, 'rgba(255,248,196,0)'); G.globalCompositeOperation = 'lighter'; G.fillStyle = l; G.beginPath(); G.moveTo(x, ly - 1); G.lineTo(e, ly - 34); G.lineTo(e, ly + 16); G.lineTo(x, ly + 1.5); G.fill(); G.globalCompositeOperation = 'source-over'; glow(GLOW, x, ly, 16 + beam * 26, .9); } }
   layer(bg.near, R.sky * 1.9, HORIZON - 59);
-  const nf = i => st.night ? clamp((i - 8) / 90 * .82, 0, .82) * (1 - beam * .6) : (i / DRAW) ** 1.4 * .72;
+  const nf = i => st.night ? clamp((i - 8) / 90 * .82, 0, .82) * (1 - beam * .6) : (i / DRAW) ** (st.fog ? .9 : 1.4) * (st.fog || .72);
   rect(-10, HORIZON, W + 20, H - HORIZON + 10, mix(st.gnd[0], hazeCol, nf(DRAW)));
   let x = 0, dx = -segs[Math.min(base, segs.length - 1)].curve * pct, maxy = H + 6, p = null; const vis = [];
   for (let i = 0; i <= DRAW; i++) {
@@ -547,19 +615,22 @@ function renderWorld(R) {
       if (p && y0 < maxy && Y < p.Y) {
         const y1 = Math.min(maxy, snap(p.Y)), n = base + i, l = nf(i), rows = p.Y - Y, t = clamp((y1 - Y) / rows, 0, 1), xb = lerp(X, p.X, t), wb = lerp(hw, p.hw, t);
         const slope = (segs[Math.min(n + 1, segs.length - 1)].y - s.y) / SL, tint = (c, k = 0) => mix(slopeLit(c, slope), hazeCol, l + k), board = s.surf === 'board', band = n >> 2 & 1;
-        const q = (o, w, c) => quad(xb + o * wb, wb * w, y1, X + o * hw, hw * w, y0, c);
-        rect(-10, y0, W + 20, y1 - y0, board ? mix(st.sea, hazeCol, l) : tint(st.gnd[0]));
-        if (!board) q(0, 1.2, tint(st.gnd[1])); else q(.05, 1.1, mix(mix(st.sea, DARK, .55), hazeCol, l));
-        q(0, 1.055, tint(EDGE[s.surf][rows < .6 ? 0 : band])); q(0, 1, tint(ROADC[s.surf][0]));
-        if (s.surf === 'packed') { q(0, .14, tint(ROADC.packed[1])); if (hw > 6) for (const o of [-.46, -.26, .26, .46]) q(o, .045, tint('#b57c41')); }
-        else if (s.surf === 'loose') { q(0, .6, tint(ROADC.loose[1])); if (rows > .5) for (let k = 0; k < 4; k++) { G.fillStyle = tint('#dcbb68'); G.beginPath(); G.ellipse(X + (hash(n * 5 + k) * 1.8 - .9) * hw, lerp(y0, y1, hash(n + k * 9)), hw * .07, hw * .008 + .12, 0, 0, 7); G.fill(); } }
-        else if (s.surf === 'wet') { q(-.1, .55, tint(ROADC.wet[1])); q(-.1, .2, tint('#aebccc')); if (rows > .5 && hash(n * 3) > .5) { G.fillStyle = tint('#e6f3f8'); G.beginPath(); G.ellipse(X + (hash(n) * 1.7 - .85) * hw, (y0 + y1) / 2, hw * .09, hw * .012 + .1, 0, 0, 7); G.fill(); } }
-        else { for (const o of [-.5, 0, .5]) q(o, .008, tint(ROADC.board[1])); if (rows >= 2) quad(xb, wb, y1, xb, wb, snap(y1 - Math.max(.25, rows * .06)), tint(ROADC.board[1])); }
-        for (let k = 0; k < 5; k++) { const o = (k & 1 ? 1 : -1) * (s.w + .3 + hash(n * 7 + k) * 5), a = X + o * S * ROAD * K, r = Math.max(.25, S * 1700); if (a < -8 || a > W + 8) continue;
+        const off = (s.fk || 0) * ROAD * S * K, offB = lerp(off, p.off, t), sides = s.fk ? [-1, 1] : [0]; let B = 0;
+        const q = (o, w, c) => quad(xb + B * offB + o * wb, wb * w, y1, X + B * off + o * hw, hw * w, y0, c), each = f => { for (B of sides) f(B > 0 && s.fk > s.w ? s.alt : s.surf); };
+        const deep = s.rail === 2 ? st.chasm : st.sea;
+        rect(-10, y0, W + 20, y1 - y0, s.rail ? mix(deep, hazeCol, l) : tint(st.gnd[0]));
+        each(() => s.rail ? q(.05, 1.1, mix(mix(deep, DARK, .55), hazeCol, l)) : q(0, 1.2, tint(st.gnd[1])));
+        each(k => q(0, 1.055, tint(EDGE[k][rows < .6 ? 0 : band]))); each(k => q(0, 1, tint(roadCol(st, k)[0])));
+        each(k => { const [c0, c1] = roadCol(st, k), cx = X + B * off;
+          if (k === 'packed') { q(0, .14, tint(c1)); if (hw > 6) for (const o of [-.46, -.26, .26, .46]) q(o, .045, tint(mix(c0, DARK, .2))); }
+          else if (k === 'loose') { q(0, .6, tint(c1)); if (rows > .5) for (let j = 0; j < 4; j++) { G.fillStyle = tint(mix(c0, DARK, .17)); G.beginPath(); G.ellipse(cx + (hash(n * 5 + j) * 1.8 - .9) * hw, lerp(y0, y1, hash(n + j * 9)), hw * .07, hw * .008 + .12, 0, 0, 7); G.fill(); } }
+          else if (k === 'wet' || k === 'ice') { q(-.1, .55, tint(c1)); q(-.1, .2, tint(k === 'ice' ? '#e4f7ff' : '#aebccc')); if (rows > .5 && hash(n * 3) > .5) { G.fillStyle = tint(k === 'ice' ? '#6fb4da' : '#e6f3f8'); G.beginPath(); G.ellipse(cx + (hash(n) * 1.7 - .85) * hw, (y0 + y1) / 2, hw * .09, hw * .012 + .1, k === 'ice' ? hash(n) - .5 : 0, 0, 7); G.fill(); } }
+          else { for (const o of [-.5, 0, .5]) q(o, .008, tint(c1)); if (rows >= 2) quad(xb, wb, y1, xb, wb, snap(y1 - Math.max(.25, rows * .06)), tint(c1)); } });
+        if (s.rail !== 2) for (let k = 0; k < 5; k++) { const o = (k & 1 ? 1 : -1) * (s.w + (s.fk || 0) + .3 + hash(n * 7 + k) * 5), a = X + o * S * ROAD * K, r = Math.max(.25, S * 1700); if (a < -8 || a > W + 8) continue;
           G.fillStyle = board ? mix(st.sun[0], rgb(st.sea), .35 + l * .5) : tint(k & 2 ? st.near : '#fff4d8', .1); G.beginPath(); G.ellipse(a, lerp(y0, y1, hash(n + k * 31)), board ? r * 3 : r, board ? r * .3 : r * .45, 0, 0, 7); G.fill(); }
         maxy = y0;
       }
-      p = { X, Y, hw };
+      p = { X, Y, hw, off: (s.fk || 0) * ROAD * S * K };
     }
     x += dx; dx += s.curve;
   }
@@ -568,14 +639,21 @@ function renderWorld(R) {
   const pi = Math.floor(P.z / SL) - base; let drawn = false;
   for (let k = vis.length - 1; k >= 0; k--) {
     const i = vis[k], s = segs[Math.min(base + i, segs.length - 1)], lv = Math.round(nf(i) / .8 * HAZE);
-    if (!drawn && i <= pi) { drawPlayer(R, gy, camY, segs[Math.floor(P.z / SL)].surf); drawn = true; }
+    if (!drawn && i <= pi) { drawPlayer(R, gy, camY, surfAt(segs[Math.floor(P.z / SL)], P.x)); drawn = true; }
     if (base + i >= segs.length || i <= 2) continue;
-    for (const q of s.sp) { const lit = q.n === 'lamp' || q.n === 'lantern'; drawSprite(q.n, s, q.x, 0, lit ? lv >> 1 : lv, lit && (st.night || T.si === 3)); }
+    for (const q of s.sp) { const lit = q.n === 'lamp' || q.n === 'lantern'; if (q.n === 'boulder' && q.h > 2500) continue; if (q.n === 'vent' && ventOn(R, q)) drawSprite('steam', s, q.x, 0, lv >> 1); drawSprite(q.n, s, q.x, q.h || 0, lit ? lv >> 1 : lv, lit && (st.night || T.si === 3)); }
     if (i > 3 && riv[base + i]) for (const r of riv[base + i]) drawSprite('r' + r.k, s, r.x, Math.abs(Math.sin(clock * 21 + r.k)) * 10, lv);
   }
   for (const d of R.dust) { const a = clamp(d.t * 1.7, 0, .7), r = d.r * (2.6 - d.t * 1.6) + 1; G.globalAlpha = a; G.drawImage(puffImg(d.c), d.x - r * 1.5, d.y - r * 1.5, r * 3, r * 3); }
-  G.globalAlpha = 1; G.restore();
+  G.globalAlpha = 1; G.restore(); weather(st, P.speed / MAX);
   G.drawImage(bg.vig, 0, 0, W, H);
+}
+const ventOn = (R, q) => Math.sin(R.elapsed * 1.7 + q.x * 9) > -.2;
+function weather(st, sp) {
+  if (st.rain) { G.strokeStyle = 'rgba(215,232,245,.38)'; G.lineWidth = .55; G.beginPath(); for (let i = 0; i < 90; i++) { const x = (hash(i) * 340 + clock * 40) % 340, y = (hash(i + 90) * 290 + clock * (360 + hash(i) * 120)) % 290, d = (x - 160) * .06 * sp; G.moveTo(x, y - 14); G.lineTo(x + d - 1, y); } G.stroke();
+    const f = clock % 9; if (f < .3 && Math.sin(f * 60) > -.3) rect(0, 0, W, H, `rgba(225,235,255,${.4 - f})`); }
+  if (st.snow) for (let i = 0; i < 80; i++) dot((hash(i) * 340 + Math.sin(clock + i) * 9 + clock * 14) % 340, (hash(i + 90) * 270 + clock * (34 + hash(i) * 60 + sp * 60)) % 270, .5 + hash(i + 4) * 1.1, 'rgba(255,255,255,.75)');
+  if (st.ember) for (let i = 0; i < 36; i++) dot((hash(i) * 340 + Math.sin(clock * 1.4 + i) * 12) % 340, 256 - (hash(i + 90) * 270 + clock * (18 + hash(i) * 40)) % 270, .4 + hash(i + 4) * .9, `rgba(255,${120 + hash(i) * 100 | 0},60,.8)`);
 }
 function drawPlayer(R, gy, camY, surf) {
   const P = R.P, S = CD / PZ, yG = HORIZON + S * (camY - gy) * K, y = HORIZON + S * (camY - P.y) * K;
@@ -583,7 +661,7 @@ function drawPlayer(R, gy, camY, surf) {
   const sw = clamp(76 - alt * .03, 34, 76); G.globalAlpha = clamp(.8 - alt * .0006, .3, .8); G.drawImage(SHADOW, cx - sw / 2, yG - 7, sw, 12); G.globalAlpha = 1;
   if (P.inv > 0 && P.crash <= 0 && (clock * 14 & 1)) return;
   const im = BUG[(P.crash > 0 ? 0 : P.steer) + '_' + (air ? 1 : 0) + (P.speed > 200 ? clock * 24 & 1 : 0)], sp = P.speed / MAX, bob = air ? 0 : Math.sin(clock * 34) * .5 * sp;
-  if (surf === 'wet' && !air) { G.save(); G.globalAlpha = .2; G.translate(cx, yG); G.scale(1, -.55); G.drawImage(im, -w / 2, -h, w, h); G.restore(); }
+  if ((surf === 'wet' || surf === 'ice') && !air) { G.save(); G.globalAlpha = .2; G.translate(cx, yG); G.scale(1, -.55); G.drawImage(im, -w / 2, -h, w, h); G.restore(); }
   G.save();
   if (P.crash > 0) { G.translate(cx, y - 22 - Math.abs(Math.sin(P.crash * 5)) * 24); G.rotate((1.3 - P.crash) * 4.83); G.drawImage(im, -w / 2, -h / 2, w, h); }
   else { G.translate(cx, y + 1 + bob); G.rotate(clamp(P.vx * .022, -.06, .06)); G.drawImage(im, -w / 2, -h, w, h);
@@ -607,28 +685,30 @@ function puff(R, n, c) { if (R.dust.length > 90) return; for (let i = 0; i < n; 
 function crash(R) { const P = R.P; if (P.inv > 0) return; P.crash = 1.3; P.inv = 2.6; P.vx = 0; R.shake = 1; fx(R, 'crash'); puff(R, 24, '#fff3dc'); say(R, 'CRASH!'); }
 
 function botInput(R) {               // auto-driver: title demo and tests
-  const P = R.P, segs = R.T.segs, si = Math.floor(P.z / SL), here = segs[si], lim = here.w - .22;
+  const P = R.P, segs = R.T.segs, si = Math.floor(P.z / SL), here = segs[si], fs = segs[Math.min(si + 12, segs.length - 1)], lim = here.w - .22, d = fs.fk;
   let best = 0, bc = 1e9;
-  for (const l of [-.66, -.33, 0, .33, .66]) { if (Math.abs(l) > lim) continue; let c = Math.abs(l) * .3 + Math.abs(l - P.x) * .8;
-    for (let i = 2; i < 45; i++) for (const s of (segs[si + i] || here).sp) if (SP[s.n].hit && Math.abs(s.x - l) < SP[s.n].hit + .3) c += 60 / i + 3;
+  for (const l of d > .4 ? [-d - .22, -d, -d + .22, d - .22, d, d + .22] : [-.66, -.33, 0, .33, .66]) { if (d <= .4 && Math.abs(l) > lim) continue; let c = Math.abs(l) * .3 + Math.abs(l - P.x) * .8 + (d > .4 && l * P.x < 0 ? 40 : 0);
+    for (let i = 2; i < 45; i++) for (const s of (segs[si + i] || here).sp) { const o = SP[s.n]; if (s.deco) continue; if (solid(o) && Math.abs(s.x - l) < o.hit + .3) c += 60 / i + 3; if (o.kind === 'ramp') c += Math.abs(s.x - l) * 30; }
     for (const r of R.rivals) { const d = (r.z - P.z) / SL; if (d > 0 && d < 28 && Math.abs(r.x - l) < .5) c += 30 / (d + 2) + 1; }
     if (c < bc) { bc = c; best = l; } }
   const sp = P.speed / MAX, e = best - P.x - P.vx * .12 + here.curve * sp * sp * .05;
-  const ahead = segs[Math.min(si + 12, segs.length - 1)].surf;
+  const ahead = surfAt(fs, P.x);
   return { steer: Math.abs(e) < .05 ? 0 : Math.sign(e), gas: true, brake: false, tyre: bestTyre(ahead) };
 }
 function stepRace(R, inp) {
-  const { T, P } = R, seg = T.segs[Math.floor(P.z / SL)], S = SURF[seg.surf], tyreWas = P.tyre;
+  const { T, P } = R, seg = T.segs[Math.floor(P.z / SL)], surf = surfAt(seg, P.x), mid = midAt(seg, P.x), S = SURF[surf], tyreWas = P.tyre;
   if (inp.tyre !== undefined && inp.tyre !== P.tyre) { P.tyre = inp.tyre; }
   if (P.tyre !== tyreWas) { fx(R, 'tyre'); P.pump = .35; }
   R.elapsed += DT; R.msgT -= DT; P.inv -= DT; P.slide -= DT; P.boost -= DT; P.pump -= DT; R.shake = Math.max(0, (R.shake || 0) - DT * 2);
-  const lim = seg.w, off = Math.abs(P.x) > lim + .02, rail = seg.surf === 'board', powered = R.time > 0 && !R.done;
+  if (T.st.rain) { const k = Math.floor(P.z / SL / 30) + 5; if (k !== R.wetK) { R.wetK = k; if (hash(k * 7.7) * 60 < R.elapsed) for (let i = k * 30; i < k * 30 + 30; i++) { const g = T.segs[i]; if (!g) break; if (g.surf === 'packed') g.surf = 'wet'; if (g.alt === 'packed') g.alt = 'wet'; } } }
+  for (let i = seg.i; i < seg.i + 80; i++) for (const q of (T.segs[i] || seg).sp) if (q.n === 'boulder') { if (q.h === undefined) { q.h = 4200; q.v = 0; } if (q.h > 0) { q.v += 7000 * DT; q.h = Math.max(0, q.h - q.v * DT); if (!q.h && i - seg.i < 60) fx(R, 'bump'); } }
+  const lim = seg.w, off = Math.abs(P.x - mid) > lim + .02, rail = !!seg.rail, powered = R.time > 0 && !R.done;
   const sp = P.speed / MAX;
   let top = MAX * S.top[P.tyre] * (P.boost > 0 ? 1.12 : 1), grip = S.grip[P.tyre] * (P.slide > 0 ? .4 : 1);
   if (off && !rail) { top = MAX * .42; grip = .5; }
   if (R.done) top = MAX * .3;
 
-  if (P.crash > 0) { P.crash -= DT; P.speed = Math.max(0, P.speed - MAX * 1.1 * DT); if (P.crash <= 0) { P.x = clamp(P.x, -lim * .6, lim * .6); P.speed = MAX * .15; } P.steer = 0; }
+  if (P.crash > 0) { P.crash -= DT; P.speed = Math.max(0, P.speed - MAX * 1.1 * DT); if (P.crash <= 0) { P.x = mid + clamp(P.x - mid, -lim * .6, lim * .6); P.speed = MAX * .15; } P.steer = 0; }
   else {
     P.steer = inp.steer;
     if (!P.air) {
@@ -665,7 +745,9 @@ function stepRace(R, inp) {
   }
   const alt = P.y - g1;
   if (P.crash <= 0) for (let i = Math.floor(z0 / SL) + 1; i <= Math.floor(P.z / SL); i++) for (const q of T.segs[i].sp) {
-    const d = SP[q.n]; if (!d.hit || Math.abs(q.x - P.x) > d.hit + .17 || alt > 230) continue;
+    const d = SP[q.n]; if (!d.hit || q.deco || q.h > 300 || Math.abs(q.x - P.x) > d.hit + (d.kind === 'ramp' ? 0 : .17) || alt > 230) continue;
+    if (d.kind === 'ramp') { if (P.speed > MAX * .25) { P.air = true; P.airT = 0; P.vy = 2700; P.y = g1 + 40; fx(R, 'sel'); } continue; }
+    if (d.kind === 'steam') { if (ventOn(R, q)) { P.vx += (P.x < q.x ? -1 : 1) * 1.8; P.speed *= .85; fx(R, 'tyre'); puff(R, 16, '#f0f0fa'); } continue; }
     if (d.kind === 'water') { P.speed *= .55; fx(R, 'splash'); puff(R, 22, '#b5e2ee'); }
     else if (P.speed > MAX * .35) crash(R); else { P.speed *= .3; fx(R, 'bump'); }
   }
@@ -673,14 +755,14 @@ function stepRace(R, inp) {
   for (const r of R.rivals) {
     r.z += r.sp * DT; const s = T.segs[Math.floor(r.z / SL)]; if (!s) { r.z = -1e6; continue; }
     if (hash(Math.floor(R.elapsed) * 3 + r.k + r.sp) < .3 && (R.elapsed % 1) < DT) r.lane = hash(R.elapsed + r.sp) * 1.1 - .55;
-    for (let i = 1; i < 16; i++) for (const q of (T.segs[s.i + i] || s).sp) if (SP[q.n].hit && Math.abs(q.x - r.lane) < SP[q.n].hit + .25) r.lane = q.x > 0 ? q.x - .75 : q.x + .75;
-    r.lane = clamp(r.lane, -s.w + .25, s.w - .25); r.x += clamp(r.lane - r.x, -.5 * DT, .5 * DT);
+    for (let i = 1; i < 16; i++) for (const q of (T.segs[s.i + i] || s).sp) if (solid(SP[q.n]) && !q.deco && Math.abs(q.x - r.lane) < SP[q.n].hit + .25) r.lane = q.x > 0 ? q.x - .75 : q.x + .75;
+    const m = midAt(s, r.x), g = s.fk ? 1.4 : .5; r.lane = clamp(r.lane, m - s.w + .25, m + s.w - .25); r.x += clamp(r.lane - r.x, -g * DT, g * DT);
     const d = r.z - P.z;
     if (Math.abs(d) < 190 && Math.abs(r.x - P.x) < .4 && alt < 230 && P.speed > r.sp && P.crash <= 0 && d > -60) { P.speed = r.sp * .72; P.vx += (P.x < r.x ? -1 : 1) * 1.1; r.z += 120; fx(R, 'bump'); puff(R, 6, '#ffffff'); }
     if (!r.past && d < -200) { r.past = true; R.passed++; if (!R.demo) game.score += 200; if (Math.abs(r.x - P.x) < 1) fx(R, 'pass'); }
   }
   R.sky += T.segs[Math.floor(P.z / SL)].curve * P.speed / MAX * .9;
-  if (!P.air && P.speed > MAX * .3 && P.crash <= 0 && Math.random() < .25 + P.skid + (seg.surf === 'loose' ? .3 : 0)) puff(R, 2, seg.surf === 'wet' ? '#b9d6e2' : seg.surf === 'board' ? '#c9a077' : '#f6e2b0');
+  if (!P.air && P.speed > MAX * .3 && P.crash <= 0 && Math.random() < .25 + P.skid + (surf === 'loose' ? .3 : 0)) puff(R, 2, surf === 'wet' ? '#b9d6e2' : surf === 'ice' ? '#eef9ff' : surf === 'board' ? '#c9a077' : T.st.road ? roadCol(T.st, surf)[1] : '#f6e2b0');
   R.dust = R.dust.filter(d => { d.t -= DT; d.x += d.vx * DT; d.y += d.vy * DT; d.vy += 120 * DT; return d.t > 0; });
   // time and gates
   if (!R.done) {
@@ -707,7 +789,9 @@ function go(s) {
   if (s === 'name') { game.name = ['A', 'A', 'A']; game.np = 0; AU.play('title'); }
   if (s === 'scores') AU.play('title');
 }
-function startGame() { game.score = 0; game.won = false; game.stage = DEBUG ? clamp((+QS.get('stage') || 1) - 1, 0, 4) : 0; AU.fx('sel'); go('intro'); }
+function startGame() { game.score = 0; game.won = false; AU.fx('sel'); if (DEBUG && QS.has('stage')) { game.stage = clamp((+QS.get('stage') || 1) - 1, 0, STAGES.length - 1); go('intro'); } else if (reached.get() > 0) { game.stage = clamp(game.pick ?? 0, 0, reached.get()); go('select'); } else { game.stage = 0; go('intro'); } }
+const reached = { n: 0, get() { try { this.n = Math.max(this.n, +localStorage.getItem('dunehopper-stage') || 0); } catch (e) { } return clamp(DEBUG ? 9 : this.n, 0, STAGES.length - 1); }, set(v) { this.n = Math.max(this.n, v); try { localStorage.setItem('dunehopper-stage', this.n); } catch (e) { } } };
+function selectClick(x, y) { const i = Math.floor((y - 62) / 27) + (x > 160 ? 5 : 0); if (y < 62 || y > 197 || i > reached.get()) return; game.stage = i; dunePress('Space'); }
 function afterOver() { go(Math.floor(game.score) > game.scores[4][1] ? 'name' : 'scores'); }
 function dunePress(code, ch) {
   const ok = code === 'Space' || code === 'Enter', s = game.state;
@@ -723,8 +807,10 @@ function dunePress(code, ch) {
   }
   if (code === 'KeyM') return void AU.mute();
   if (code === 'KeyC') { game.scan = !game.scan; return layout(); }
-  if (code === 'KeyP' || code === 'Escape') { if (s === 'race' || s === 'count') pause(!game.paused); else if (s === 'title') openApp(MENU); return; }
+  if (code === 'KeyP' || code === 'Escape') { if (s === 'race' || s === 'count') pause(!game.paused); else if (s === 'title') openApp(MENU); else if (s === 'select') go('title'); return; }
   if (game.paused) { if (ok) pause(false); if (code === 'KeyQ') { pause(false); go('title'); } return; }
+  if (s === 'select') { const m = reached.get(); let n = game.stage; if (/ArrowDown/.test(code)) n++; if (/ArrowUp/.test(code)) n--; if (/ArrowRight/.test(code)) n += isTouch ? 1 : 5; if (/ArrowLeft/.test(code)) n -= isTouch ? 1 : 5;
+    if (n !== game.stage && n >= 0 && n <= m) { game.stage = n; AU.fx('ping'); } if (code === 'KeyP' || code === 'Escape') go('title'); if (ok) { game.pick = game.stage; AU.fx('sel'); go('intro'); } return; }
   if (s === 'title' && ok) startGame();
   else if (s === 'intro' && ok && game.t > .3) go('count');
   else if (s === 'race' && code === 'Space') game.R.want = 1 - game.R.P.tyre;
@@ -733,14 +819,14 @@ function dunePress(code, ch) {
   else if (s === 'scores' && ok && game.t > .4) go('title');
 }
 function pause(b) { game.paused = b; AU.suspend(b); }
-function nextStage() { if (game.stage === STAGES.length - 1) { game.won = true; go('over'); } else { game.stage++; go('intro'); } }
+function nextStage() { if (game.stage === STAGES.length - 1) { game.won = true; go('over'); } else { game.stage++; reached.set(game.stage); go('intro'); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { const mid = app.playing || app.state === 'play'; if (mid) app.pause(true); else AU.suspend(true); } else if (!app.paused) AU.suspend(false); });
 
 function duneUpdate() {
   if (game.paused) return;
   clock += DT; game.t += DT; const R = game.R, s = game.state;
-  if (s === 'title' || s === 'scores') {
-    if (R.demo) { R.time = 999; stepRace(R, botInput(R)); if (R.done) { game.R = newRace((R.T.si + 1) % 5, true); } }
+  if (s === 'title' || s === 'scores' || s === 'select') {
+    if (R.demo) { R.time = 999; stepRace(R, botInput(R)); if (R.done) { game.R = newRace((R.T.si + 1) % STAGES.length, true); } }
     else if (s === 'scores') { game.R = newRace(R.T.si, true); }
     if (s === 'scores' && game.t > 12) go('title');
   }
@@ -775,7 +861,7 @@ function hud(R) {
   text(Math.round(P.speed / MAX * 160), kx, ky - 8, '#fff', 1.7, 1); text('KM/H', kx, ky + 7, '#c0b8e0', .7, 1);
   const a = R.T.gates[0], b = R.T.gates[R.T.gates.length - 1], q = clamp((P.z / SL - a) / (b - a), 0, 1);
   glass(108, 39, 104, 5, 2.5, .6); if (q > .02) { G.fillStyle = '#2fe0cb'; rr(G, 110, 40, q * 100, 3, 1.5); G.fill(); } for (const g of R.T.gates.slice(1)) rect(109 + Math.round((g - a) / (b - a) * 100), 39, 2, 5, '#ffd166');
-  const s = R.T.segs[Math.floor(P.z / SL)].surf, good = bestTyre(s) === P.tyre;
+  const s = surfAt(R.T.segs[Math.floor(P.z / SL)], P.x), good = bestTyre(s) === P.tyre;
   glass(4, 234, 98, 18);
   const fat = P.tyre ? 0 : 2; G.fillStyle = '#0c0818'; rr(G, 10 - fat, 236.5, 8 + fat * 2, 13, 2.5); G.fill(); G.fillStyle = good ? '#2fe0cb' : '#ff7a45'; rr(G, 12 - fat, 239, 4 + fat * 2, 8, 1.5); G.fill();
   text(P.tyre ? 'HARD TYRES' : 'SOFT TYRES', 27, 240, good ? '#9ff5e6' : '#ffb090');
@@ -791,11 +877,16 @@ function duneDraw() {
     if (game.t % 1 < .7) text(isTouch ? 'TAP TYRES TO START' : 'PRESS SPACE TO START', 160, 150, '#fff', 2, 1);
     panel(40, 224, 240, 28); text(isTouch ? 'STEER LEFT, BRAKE AND TYRES RIGHT' : 'ARROWS OR WASD: DRIVE   SPACE: TYRES', 160, 228, '#fff', 1, 1); text(isTouch ? 'II: BACK TO MENU' : 'ESC MENU   P PAUSE   M MUTE', 160, 240, '#c0b8e0', 1, 1);
     text('HIGH ' + game.scores[0][0] + ' ' + pad(game.scores[0][1], 6), 160, 8, '#ffd166', 1, 1);
+  } else if (s === 'select') {
+    panel(10, 26, 300, 206); text('CHOOSE A STAGE', 160, 36, '#ffd166', 2, 1); const m = reached.get();
+    STAGES.forEach((st, i) => { const x = i < 5 ? 18 : 164, y = 62 + i % 5 * 27, on = i === game.stage, open = i <= m; glass(x, y, 138, 23, 5, on ? .9 : .45); if (on) { G.strokeStyle = '#ffd166'; G.lineWidth = 1.4; rr(G, x, y, 138, 23, 5); G.stroke(); }
+      G.globalAlpha = open ? 1 : .35; G.fillStyle = vgrad(y + 3, y + 20, ...st.sky, st.gnd[0]); rr(G, x + 4, y + 3, 24, 17, 3); G.fill(); text(i + 1 + ' ' + (open ? st.name : 'LOCKED'), x + 33, y + 8.5, on ? '#7ff0e0' : '#fff', .9); G.globalAlpha = 1; });
+    text(isTouch ? 'TAP A STAGE' : 'ARROWS CHOOSE, SPACE STARTS', 160, 206, '#fff', 1, 1); text('YOU CAN START AT ANY STAGE YOU HAVE REACHED', 160, 219, '#c0b8e0', .8, 1);
   } else if (s === 'intro') {
     const st = STAGES[game.stage]; panel(16, 40, 288, 168);
     text('STAGE ' + (game.stage + 1), 160, 50, '#ffd166', 1, 1); text(st.name, 160, 64, '#7ff0e0', 2, 1); text(st.hint, 160, 88, '#fff', 1, 1);
     text('SURFACE', 60, 108, '#c0b8e0'); text('BEST TYRES', 190, 108, '#c0b8e0');
-    Object.keys(SURF).forEach((k, i) => { const y = 121 + i * 14; G.fillStyle = ROADC[k][0]; rr(G, 38, y - 2, 16, 10, 3); G.fill(); text(SURF[k].name, 60, y); text(bestTyre(k) ? 'HARD' : 'SOFT', 190, y, bestTyre(k) ? '#ffb090' : '#9ff5e6'); });
+    Object.keys(SURF).filter(k => R.T.segs.some(q => q.surf === k || q.fk && q.alt === k) || k === 'wet' && st.rain).forEach((k, i) => { const y = 121 + i * 14; G.fillStyle = roadCol(st, k)[0]; rr(G, 38, y - 2, 16, 10, 3); G.fill(); text((st.names && st.names[k]) || SURF[k].name, 60, y); text(bestTyre(k) ? 'HARD' : 'SOFT', 190, y, bestTyre(k) ? '#ffb090' : '#9ff5e6'); });
     text(isTouch ? 'TAP TYRES TO DRIVE' : 'PRESS SPACE TO DRIVE', 160, 190, '#ffd166', 1, 1);
   } else if (s === 'scores' || s === 'name') {
     panel(50, 40, 220, 150); text(s === 'name' ? 'NEW HIGH SCORE!' : 'BEST DRIVERS', 160, 52, '#ffd166', 2, 1);
@@ -806,7 +897,7 @@ function duneDraw() {
     hud(R);
     if (s === 'count') text(3 - Math.floor(game.t), 160, 74, '#ffd166', 6, 1);
     if (s === 'clear') { panel(50, 70, 220, 92); text('STAGE CLEAR!', 160, 80, '#7ff0e0', 2, 1); text('TIME BONUS ' + game.bonus, 160, 104, '#fff', 1, 1); text('CLEAN LANDINGS ' + R.landings, 160, 118, '#fff', 1, 1); text('RIVALS PASSED ' + R.passed, 160, 132, '#fff', 1, 1); text('SCORE ' + pad(game.score, 6), 160, 147, '#ffd166', 1, 1); }
-    if (s === 'over') { panel(40, 76, 240, 74); text(game.won ? 'COAST CONQUERED!' : 'GAME OVER', 160, 90, game.won ? '#7ff0e0' : '#ff7f50', 2, 1); text(game.won ? 'ALL FIVE STAGES CLEARED' : 'THE TIDE CAUGHT YOU', 160, 114, '#fff', 1, 1); text('SCORE ' + pad(game.score, 6), 160, 130, '#ffd166', 1, 1); }
+    if (s === 'over') { panel(40, 76, 240, 74); text(game.won ? 'COAST CONQUERED!' : 'GAME OVER', 160, 90, game.won ? '#7ff0e0' : '#ff7f50', 2, 1); text(game.won ? 'ALL TEN STAGES CLEARED' : 'THE TIDE CAUGHT YOU', 160, 114, '#fff', 1, 1); text('SCORE ' + pad(game.score, 6), 160, 130, '#ffd166', 1, 1); }
     if (game.paused) { panel(60, 90, 200, 52); text('PAUSED', 160, 98, '#ffd166', 2, 1); text(isTouch ? 'TAP TYRES TO RESUME' : 'P RESUME   Q QUIT', 160, 124, '#fff', 1, 1); }
   }
   if (DEBUG) { const P = R.P, g = R.T.segs[Math.floor(P.z / SL)]; text(`FPS ${fps} RES ${RS} SEG ${g.i} ${g.surf} X ${P.x.toFixed(2)}`, 4, 226, '#9be564'); }
@@ -1161,7 +1252,7 @@ document.querySelectorAll('#touch button').forEach(b => {
 const toGame = e => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; };
 canvas.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') enableTouch(); if (!app.paused) AU.unlock(); const [x, y] = toGame(e);
-  if (app === MENU) MENU.click(x, y); else if (app === DUNE ? /title|intro|clear|over|scores/.test(game.state) || game.paused : app !== TIDE || app.state !== 'play' || app.paused) { if (!(app === MOON && app.state === 'play' && !app.paused) && app.state !== 'name') app.press('Space'); }
+  if (app === MENU) MENU.click(x, y); else if (app === DUNE && game.state === 'select') selectClick(x, y); else if (app === DUNE ? /title|intro|clear|over|scores/.test(game.state) || game.paused : app !== TIDE || app.state !== 'play' || app.paused) { if (!(app === MOON && app.state === 'play' && !app.paused) && app.state !== 'name') app.press('Space'); }
   if (app === BEACON) pointer = x;
 });
 addEventListener('pointermove', e => { if (app === BEACON && !(e.target.closest && e.target.closest('button'))) pointer = toGame(e)[0]; });

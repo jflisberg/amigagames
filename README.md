@@ -8,7 +8,7 @@ The names, art, levels and music were made for this project.
 
 | Game | What you do |
 |---|---|
-| **Dune Hopper** | Race a buggy over five beach stages and match your tyres to the sand |
+| **Dune Hopper** | Race a buggy over ten stages, match your tyres to the ground, jump obstacles and pick a side at forks |
 | **Tide Runners** | Race powerboats on five courses and upgrade your boat between races |
 | **Beacon Breaker** | Shatter eight sea-glass pictures with a bouncing light |
 | **Salvage Moon** | Fly into five caves, hook the cargo and tow it home |
@@ -27,7 +27,8 @@ Open `index.html` in a modern browser. No build step or server is needed.
 P pauses, Q quits to the title while paused, Esc returns to the menu from a title screen,
 M mutes and C toggles scanlines. On touch screens, buttons appear automatically.
 
-High scores are stored in your browser only.
+In Dune Hopper you can start at any stage you have already reached. High scores and
+progress are stored in your browser only.
 
 ## Development
 
