@@ -793,6 +793,34 @@ function stepRace(R, inp) {
 /* ---------- 8. GAME STATES ---------- */
 const DEF = [['ZOE', 60000], ['KIP', 45000], ['ANA', 30000], ['BO.', 20000], ['MAX', 10000]];
 const store = { get() { try { const v = JSON.parse(localStorage.getItem('dunehopper')); return Array.isArray(v) && v.length === 5 ? v : DEF.slice(); } catch (e) { return DEF.slice(); } }, set(v) { try { localStorage.setItem('dunehopper', JSON.stringify(v)); } catch (e) { } } };
+// Shared top lists. The page works the same without them: scores are always kept on this device too,
+// and scores that could not be sent wait in a queue until there is a connection.
+const CLOUD = {
+  lists: null, mine: null, at: -1e9, busy: false, on: typeof fetch === 'function' && /^https?:$/.test(location.protocol),
+  take(d) { if (!d || !d.lists) return; const L = {}; for (const k in d.lists) L[k] = (Array.isArray(d.lists[k]) ? d.lists[k] : []).filter(e => Array.isArray(e) && typeof e[0] === 'string' && Number.isFinite(e[1])).slice(0, 10).map(e => [e[0].slice(0, 3), e[1]]); this.lists = L; this.at = Date.now(); },
+  queue(v) { try { if (v) localStorage.setItem('arcade-queue', JSON.stringify(v.slice(-20))); const q = JSON.parse(localStorage.getItem('arcade-queue')); return Array.isArray(q) ? q : []; } catch (e) { return v || []; } },
+  async load() { if (!this.on || Date.now() - this.at < 60000) return; this.at = Date.now(); try { const r = await fetch('/api/scores'); if (r.ok) this.take(await r.json()); } catch (e) { } },
+  async flush() {
+    if (!this.on || this.busy) return; this.busy = true;
+    try { for (let q = this.queue(); q.length; q = this.queue()) { const r = await fetch('/api/scores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q[0]) }); if (!r.ok && r.status !== 400) break; if (r.ok) this.take(await r.json()); this.queue(this.queue().slice(1)); } } catch (e) { }
+    this.busy = false; },
+  send(game, name, score) { this.mine = { game, name, score }; if (!this.on || DEBUG || score < 1) return; this.queue([...this.queue(), { game, name, score }]); this.flush(); },
+  makes(game, score) { const l = this.lists && this.lists[game]; return !!l && !DEBUG && score > 0 && (l.length < 10 || score > l[9][1]); },
+  best(game, local) { const l = this.lists && this.lists[game]; return l && l.length ? l[0] : local[0]; }
+};
+CLOUD.load(); CLOUD.flush(); addEventListener('online', () => CLOUD.flush());
+let boardTab = null;                           // null: everyone's list first, then this device's
+const boardKey = (code, t) => { if (!/ArrowLeft|ArrowRight/.test(code) || !CLOUD.lists) return false; boardTab = !boardShared(t); AU.fx('ping'); return true; };
+const boardShared = t => !!CLOUD.lists && (boardTab === null ? t < 8 : boardTab);
+function drawBoard(id, local, t) {
+  const all = boardShared(t), list = all ? CLOUD.lists[id] || [] : local, m = CLOUD.mine; panel(44, 28, 232, 184);
+  text('TOP LIST', 160, 37, '#ffd166', 2, 1); text(all ? 'EVERYONE' : 'THIS DEVICE', 160, 57, '#7ff0e0', 1, 1);
+  if (!list.length) text('NO SCORES YET. BE THE FIRST!', 160, 116, '#fff', 1, 1);
+  list.forEach((e, i) => { const y = 71 + i * (all ? 12 : 22), z = all ? 1.25 : 1.8, me = m && m.game === id && m.name === e[0] && m.score === e[1], c = me ? '#ffd166' : i ? '#fff' : '#7ff0e0'; if (me) rect(72, y - 2, 176, all ? 12 : 18, 'rgba(255,209,102,.18)'); text(i + 1 + '.', 98, y, c, z, 2); text(e[0], 110, y, c, z); text(pad(e[1], 6), 242, y, c, z, 2); });
+  const wait = CLOUD.on && CLOUD.queue().length; text(wait ? 'NOT SENT YET. WILL TRY AGAIN' : CLOUD.lists && !isTouch ? 'LEFT OR RIGHT: ' + (all ? 'THIS DEVICE' : 'EVERYONE') : '', 160, 198, '#c0b8e0', .8, 1);
+}
+const topLine = (id, local) => { const b = CLOUD.best(id, local); text('TOP ' + b[0] + ' ' + pad(b[1], 6) + (isTouch ? '   TAP HERE: TOP LIST' : '   T: TOP LIST'), 160, 8, '#ffd166', 1, 1); };
+const nameNote = () => { if (CLOUD.on && !DEBUG) text('EVERYONE CAN SEE THE NAME YOU ENTER', 160, 177, '#ffd166', .8, 1); };
 const game = { state: 'title', t: 0, score: 0, stage: 0, paused: false, R: null, scores: store.get(), name: ['A', 'A', 'A'], np: 0, bonus: 0, won: false, scan: false };
 function go(s) {
   game.state = s; game.t = 0;
@@ -801,12 +829,12 @@ function go(s) {
   if (s === 'clear') { game.bonus = Math.ceil(game.R.time) * 100; game.score += game.bonus; AU.play(null); AU.fx('clear'); }
   if (s === 'over') { AU.play(null); AU.fx(game.won ? 'clear' : 'over'); }
   if (s === 'name') { game.name = ['A', 'A', 'A']; game.np = 0; AU.play('title'); }
-  if (s === 'scores') AU.play('title');
+  if (s === 'scores') { AU.play('title'); boardTab = null; CLOUD.load(); }
 }
 function startGame() { game.score = 0; game.won = false; AU.fx('sel'); if (DEBUG && QS.has('stage')) { game.stage = clamp((+QS.get('stage') || 1) - 1, 0, STAGES.length - 1); go('intro'); } else if (reached.get() > 0) { game.stage = clamp(game.pick ?? 0, 0, reached.get()); go('select'); } else { game.stage = 0; go('intro'); } }
 const reached = { n: 0, get() { try { this.n = Math.max(this.n, +localStorage.getItem('dunehopper-stage') || 0); } catch (e) { } return clamp(DEBUG ? 9 : this.n, 0, STAGES.length - 1); }, set(v) { this.n = Math.max(this.n, v); try { localStorage.setItem('dunehopper-stage', this.n); } catch (e) { } } };
 function selectClick(x, y) { const i = Math.floor((y - 62) / 27) + (x > 160 ? 5 : 0); if (y < 62 || y > 197 || i > reached.get()) return; game.stage = i; dunePress('Space'); }
-function afterOver() { go(Math.floor(game.score) > game.scores[4][1] ? 'name' : 'scores'); }
+function afterOver() { const v = Math.floor(game.score); go(v > game.scores[4][1] || CLOUD.makes('dune', v) ? 'name' : 'scores'); }
 function dunePress(code, ch) {
   const ok = code === 'Space' || code === 'Enter', s = game.state;
   if (s === 'name') {
@@ -816,7 +844,7 @@ function dunePress(code, ch) {
     else if (/ArrowRight|ArrowUp/.test(code)) n[i] = AB[(AB.indexOf(n[i]) + 1) % AB.length];
     else if (/ArrowLeft|ArrowDown/.test(code)) n[i] = AB[(AB.indexOf(n[i]) + AB.length - 1) % AB.length];
     else if (ok) { game.np++; AU.fx('sel'); }
-    if (game.np > 2) { game.scores.push([n.join(''), Math.floor(game.score)]); game.scores.sort((a, b) => b[1] - a[1]); game.scores.length = 5; store.set(game.scores); go('scores'); }
+    if (game.np > 2) { game.scores.push([n.join(''), Math.floor(game.score)]); game.scores.sort((a, b) => b[1] - a[1]); game.scores.length = 5; store.set(game.scores); CLOUD.send('dune', n.join(''), Math.floor(game.score)); go('scores'); }
     return;
   }
   if (code === 'KeyM') return void AU.mute();
@@ -825,6 +853,7 @@ function dunePress(code, ch) {
   if (game.paused) { if (ok) pause(false); if (code === 'KeyQ') { pause(false); go('title'); } return; }
   if (s === 'select') { const m = reached.get(); let n = game.stage; if (/ArrowDown/.test(code)) n++; if (/ArrowUp/.test(code)) n--; if (/ArrowRight/.test(code)) n += isTouch ? 1 : 5; if (/ArrowLeft/.test(code)) n -= isTouch ? 1 : 5;
     if (n !== game.stage && n >= 0 && n <= m) { game.stage = n; AU.fx('ping'); } if (code === 'KeyP' || code === 'Escape') go('title'); if (ok) { game.pick = game.stage; AU.fx('sel'); go('intro'); } return; }
+  if (s === 'title' && code === 'KeyT') return go('scores'); if (s === 'scores' && boardKey(code, game.t)) { game.t = Math.min(game.t, 4); return; }
   if (s === 'title' && ok) startGame();
   else if (s === 'intro' && ok && game.t > .3) go('count');
   else if (s === 'race' && code === 'Space') game.R.want = 1 - game.R.P.tyre;
@@ -842,7 +871,7 @@ function duneUpdate() {
   if (s === 'title' || s === 'scores' || s === 'select') {
     if (R.demo) { R.time = 999; stepRace(R, botInput(R)); if (R.done) { game.R = newRace((R.T.si + 1) % STAGES.length, true); } }
     else if (s === 'scores') { game.R = newRace(R.T.si, true); }
-    if (s === 'scores' && game.t > 12) go('title');
+    if (s === 'scores' && game.t > 16) go('title');
   }
   if (s === 'intro' && game.t > 7) go('count');
   if (s === 'count') { const a = Math.floor(game.t), b = Math.floor(game.t - DT); if (a !== b && a <= 2 || game.t <= DT * 1.5) AU.fx('count'); if (game.t >= 3) { AU.fx('go'); say(R, 'GO!'); go('race'); } }
@@ -890,7 +919,7 @@ function duneDraw() {
     text('A SEASIDE BUGGY RACER', 160, 84, '#fff', 1, 1);
     if (game.t % 1 < .7) text(isTouch ? 'TAP TYRES TO START' : 'PRESS SPACE TO START', 160, 150, '#fff', 2, 1);
     panel(40, 224, 240, 28); text(isTouch ? 'STEER LEFT, BRAKE AND TYRES RIGHT' : 'ARROWS OR WASD: DRIVE   SPACE: TYRES', 160, 228, '#fff', 1, 1); text(isTouch ? 'II: BACK TO MENU' : 'ESC MENU   P PAUSE   M MUTE', 160, 240, '#c0b8e0', 1, 1);
-    text('HIGH ' + game.scores[0][0] + ' ' + pad(game.scores[0][1], 6), 160, 8, '#ffd166', 1, 1);
+    topLine('dune', game.scores);
   } else if (s === 'select') {
     panel(10, 26, 300, 206); text('CHOOSE A STAGE', 160, 36, '#ffd166', 2, 1); const m = reached.get();
     STAGES.forEach((st, i) => { const x = i < 5 ? 18 : 164, y = 62 + i % 5 * 27, on = i === game.stage, open = i <= m; glass(x, y, 138, 23, 5, on ? .9 : .45); if (on) { G.strokeStyle = '#ffd166'; G.lineWidth = 1.4; rr(G, x, y, 138, 23, 5); G.stroke(); }
@@ -902,11 +931,11 @@ function duneDraw() {
     text('SURFACE', 60, 108, '#c0b8e0'); text('BEST TYRES', 190, 108, '#c0b8e0');
     Object.keys(SURF).filter(k => R.T.segs.some(q => q.surf === k || q.fk && q.alt === k) || k === 'wet' && st.rain).forEach((k, i) => { const y = 121 + i * 14; G.fillStyle = roadCol(st, k)[0]; rr(G, 38, y - 2, 16, 10, 3); G.fill(); text((st.names && st.names[k]) || SURF[k].name, 60, y); text(bestTyre(k) ? 'HARD' : 'SOFT', 190, y, bestTyre(k) ? '#ffb090' : '#9ff5e6'); });
     text(isTouch ? 'TAP TYRES TO DRIVE' : 'PRESS SPACE TO DRIVE', 160, 190, '#ffd166', 1, 1);
-  } else if (s === 'scores' || s === 'name') {
-    panel(50, 40, 220, 150); text(s === 'name' ? 'NEW HIGH SCORE!' : 'BEST DRIVERS', 160, 52, '#ffd166', 2, 1);
-    if (s === 'name') { text(pad(game.score, 6), 160, 78, '#fff', 2, 1); game.name.forEach((c, i) => { text(c, 118 + i * 34, 108, i === game.np ? '#7ff0e0' : '#fff', 4); if (i === game.np && clock * 3 & 1) rect(118 + i * 34, 140, 20, 2, '#7ff0e0'); });
-      text(isTouch ? 'ARROWS CHANGE, TYRES CONFIRMS' : 'TYPE, OR ARROWS AND SPACE', 160, 165, '#c0b8e0', 1, 1); }
-    else game.scores.forEach((e, i) => { text(i + 1 + '. ' + e[0], 84, 82 + i * 19, i ? '#fff' : '#7ff0e0', 2); text(pad(e[1], 6), 240, 82 + i * 19, i ? '#fff' : '#7ff0e0', 2, 2); });
+  } else if (s === 'scores') drawBoard('dune', game.scores, game.t);
+  else if (s === 'name') {
+    panel(50, 40, 220, 150); text('NEW HIGH SCORE!', 160, 52, '#ffd166', 2, 1); nameNote();
+    text(pad(game.score, 6), 160, 78, '#fff', 2, 1); game.name.forEach((c, i) => { text(c, 118 + i * 34, 108, i === game.np ? '#7ff0e0' : '#fff', 4); if (i === game.np && clock * 3 & 1) rect(118 + i * 34, 140, 20, 2, '#7ff0e0'); });
+      text(isTouch ? 'ARROWS CHANGE, TYRES CONFIRMS' : 'TYPE, OR ARROWS AND SPACE', 160, 165, '#c0b8e0', 1, 1);
   } else {
     hud(R);
     if (s === 'count') text(3 - Math.floor(game.t), 160, 74, '#ffd166', 6, 1);
@@ -935,12 +964,12 @@ function mini(o) {
   M.puff = (x, y, n, c, sp = 40, r = 2) => { for (let i = 0; i < n && M.parts.length < 260; i++) { const a = Math.random() * 7, v = Math.random() * sp; M.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: r * (.5 + Math.random()), t: .4 + Math.random() * .5, c }); } };
   M.drawParts = () => { for (const p of M.parts) { G.globalAlpha = clamp(p.t * 1.6, 0, .8); const r = p.r * (2 - p.t); G.drawImage(puffImg(p.c), p.x - r * 2, p.y - r * 2, r * 4, r * 4); } G.globalAlpha = 1; };
   M.go = s => { M.state = s; M.t = 0; if (s === 'title') { M.parts = []; o.reset(M, true); }
-    if (s === 'over') { AU.play(null); AU.engine(false, 0, false, 0); AU.fx(M.won ? 'clear' : 'over'); } else AU.play(o.song); if (s === 'name') { M.nm = ['A', 'A', 'A']; M.np = 0; } };
+    if (s === 'over') { AU.play(null); AU.engine(false, 0, false, 0); AU.fx(M.won ? 'clear' : 'over'); } else AU.play(o.song); if (s === 'name') { M.nm = ['A', 'A', 'A']; M.np = 0; } if (s === 'scores') { boardTab = null; CLOUD.load(); } };
   M.open = () => { M.paused = false; M.go('title'); };
   M.begin = () => { M.score = 0; M.won = false; M.msgT = 0; M.parts = []; M.state = 'play'; o.reset(M, false); M.go('play'); };
   M.end = won => { M.won = won; M.go('over'); };
   M.pause = b => { M.paused = b; AU.suspend(b); };
-  const after = () => M.go(M.score > M.scores[4][1] ? 'name' : 'scores');
+  const after = () => M.go(M.score > M.scores[4][1] || CLOUD.makes(o.id, Math.floor(M.score)) ? 'name' : 'scores');
   M.press = (code, ch) => {
     const ok = code === 'Space' || code === 'Enter', s = M.state;
     if (s === 'name') {
@@ -948,13 +977,14 @@ function mini(o) {
       if (ch && /^[a-z0-9]$/i.test(ch)) { n[i] = ch.toUpperCase(); M.np++; AU.fx('sel'); } else if (code === 'Backspace') M.np = Math.max(0, i - 1);
       else if (/ArrowRight|ArrowUp/.test(code)) n[i] = AB[(AB.indexOf(n[i]) + 1) % AB.length]; else if (/ArrowLeft|ArrowDown/.test(code)) n[i] = AB[(AB.indexOf(n[i]) + AB.length - 1) % AB.length];
       else if (ok) { M.np++; AU.fx('sel'); }
-      if (M.np > 2) { M.scores.push([n.join(''), Math.floor(M.score)]); M.scores.sort((a, b) => b[1] - a[1]); M.scores.length = 5; try { localStorage.setItem(key, JSON.stringify(M.scores)); } catch (e) { } M.go('scores'); }
+      if (M.np > 2) { M.scores.push([n.join(''), Math.floor(M.score)]); M.scores.sort((a, b) => b[1] - a[1]); M.scores.length = 5; try { localStorage.setItem(key, JSON.stringify(M.scores)); } catch (e) { } CLOUD.send(o.id, n.join(''), Math.floor(M.score)); M.go('scores'); }
       return;
     }
     if (code === 'KeyM') return void AU.mute();
     if (code === 'KeyC') { game.scan = !game.scan; return layout(); }
     if (code === 'KeyP' || code === 'Escape') { if (s === 'play') M.pause(!M.paused); else if (s === 'title') openApp(MENU); return; }
     if (M.paused) { if (ok) M.pause(false); if (code === 'KeyQ') { M.pause(false); AU.engine(false, 0, false, 0); M.go('title'); } return; }
+    if (s === 'title' && code === 'KeyT') return M.go('scores'); if (s === 'scores' && boardKey(code, M.t)) { M.t = Math.min(M.t, 4); return; }
     if (s === 'title' && ok) { AU.fx('sel'); M.begin(); } else if (s === 'play') o.press && o.press(M, code);
     else if (s === 'over' && ok && M.t > 1) after(); else if (s === 'scores' && ok && M.t > .4) M.go('title');
   };
@@ -963,15 +993,15 @@ function mini(o) {
     M.parts = M.parts.filter(p => { p.t -= DT; p.x += p.vx * DT; p.y += p.vy * DT; return p.t > 0; });
     if (M.state === 'play') o.step(M, M.auto ? M.auto(M) : { x: (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), up: !!keys.ArrowUp, down: !!keys.ArrowDown, act: !!keys.Space });
     else if (o.demo) o.demo(M);
-    if (M.state === 'over' && M.t > 8) after(); if (M.state === 'scores' && M.t > 12) M.go('title');
+    if (M.state === 'over' && M.t > 8) after(); if (M.state === 'scores' && M.t > 16) M.go('title');
   };
   M.draw = () => {
     const s = M.state; o.render(M); G.drawImage(VIG, 0, 0, W, H);
     if (s === 'title') { logo(o.name, 74, 38); text(o.tag, 160, 84, '#fff', 1, 1); if (M.t % 1 < .7) text(isTouch ? `TAP ${o.touch[1]} TO START` : 'PRESS SPACE TO START', 160, 126, '#fff', 2, 1);
-      panel(24, 196, 272, 52); (isTouch ? o.helpTouch : o.help).forEach((h, i) => text(h, 160, 202 + i * 11, i ? '#e6e0fa' : '#fff', 1, 1)); text(isTouch ? 'II: BACK TO MENU' : 'ESC MENU   P PAUSE   M MUTE', 160, 235, '#c0b8e0', 1, 1); text('HIGH ' + M.scores[0][0] + ' ' + pad(M.scores[0][1], 6), 160, 8, '#ffd166', 1, 1); }
-    else if (s === 'name' || s === 'scores') { panel(50, 40, 220, 150); text(s === 'name' ? 'NEW HIGH SCORE!' : 'HIGH SCORES', 160, 52, '#ffd166', 2, 1);
-      if (s === 'name') { text(pad(M.score, 6), 160, 78, '#fff', 2, 1); M.nm.forEach((c, i) => { text(c, 126 + i * 34, 106, i === M.np ? '#7ff0e0' : '#fff', 4, 1); if (i === M.np && clock * 3 & 1) rect(116 + i * 34, 140, 20, 2, '#7ff0e0'); }); text(isTouch ? 'ARROWS CHANGE, ' + (o.tapOnly ? 'OK' : o.touch[1]) + ' CONFIRMS' : 'TYPE, OR ARROWS AND SPACE', 160, 165, '#c0b8e0', 1, 1); }
-      else M.scores.forEach((e, i) => { text(i + 1 + '. ' + e[0], 84, 82 + i * 19, i ? '#fff' : '#7ff0e0', 2); text(pad(e[1], 6), 240, 82 + i * 19, i ? '#fff' : '#7ff0e0', 2, 2); }); }
+      panel(24, 196, 272, 52); (isTouch ? o.helpTouch : o.help).forEach((h, i) => text(h, 160, 202 + i * 11, i ? '#e6e0fa' : '#fff', 1, 1)); text(isTouch ? 'II: BACK TO MENU' : 'ESC MENU   P PAUSE   M MUTE', 160, 235, '#c0b8e0', 1, 1); topLine(o.id, M.scores); }
+    else if (s === 'scores') drawBoard(o.id, M.scores, M.t);
+    else if (s === 'name') { panel(50, 40, 220, 150); text('NEW HIGH SCORE!', 160, 52, '#ffd166', 2, 1); nameNote();
+      text(pad(M.score, 6), 160, 78, '#fff', 2, 1); M.nm.forEach((c, i) => { text(c, 126 + i * 34, 106, i === M.np ? '#7ff0e0' : '#fff', 4, 1); if (i === M.np && clock * 3 & 1) rect(116 + i * 34, 140, 20, 2, '#7ff0e0'); }); text(isTouch ? 'ARROWS CHANGE, ' + (o.tapOnly ? 'OK' : o.touch[1]) + ' CONFIRMS' : 'TYPE, OR ARROWS AND SPACE', 160, 165, '#c0b8e0', 1, 1); }
     else { o.hud(M); if (M.msgT > 0) text(M.msg, 160, 62, '#fff', 2, 1); if (AU.muted) text('MUTED', 312, 27, '#c0b8e0', .8, 2);
       if (s === 'over') { panel(40, 88, 240, 74); text(M.won ? o.win : 'GAME OVER', 160, 100, M.won ? '#7ff0e0' : '#ff7f50', 2, 1); text('SCORE ' + pad(M.score, 6), 160, 132, '#ffd166', 1.5, 1); }
       if (M.paused) { panel(60, 90, 200, 52); text('PAUSED', 160, 98, '#ffd166', 2, 1); text(isTouch ? `TAP ${o.touch[1]} TO RESUME` : 'P RESUME   Q QUIT', 160, 124, '#fff', 1, 1); } }
@@ -1449,7 +1479,7 @@ document.querySelectorAll('#touch button').forEach(b => {
 const toGame = e => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; };
 canvas.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') enableTouch(); if (!app.paused) AU.unlock(); const [x, y] = toGame(e);
-  if (app === MENU) MENU.click(x, y); else if (app === DUNE && game.state === 'select') selectClick(x, y); else if (app.click && app.state === 'play' && !app.paused) app.click(app, x, y); else if (app === DUNE ? /title|intro|clear|over|scores/.test(game.state) || game.paused : app !== TIDE || app.state !== 'play' || app.paused) { if (!((app === MOON || app === POST) && app.state === 'play' && !app.paused) && app.state !== 'name') app.press('Space'); }
+  if (app === MENU) MENU.click(x, y); else if (y < 22 && (app === DUNE ? game.state : app.state) === 'title') app.press('KeyT'); else if (app === DUNE && game.state === 'select') selectClick(x, y); else if (app.click && app.state === 'play' && !app.paused) app.click(app, x, y); else if (app === DUNE ? /title|intro|clear|over|scores/.test(game.state) || game.paused : app !== TIDE || app.state !== 'play' || app.paused) { if (!((app === MOON || app === POST) && app.state === 'play' && !app.paused) && app.state !== 'name') app.press('Space'); }
   if (app === BEACON) pointer = x;
 });
 addEventListener('pointermove', e => { if (app === BEACON && !(e.target.closest && e.target.closest('button'))) pointer = toGame(e)[0]; });

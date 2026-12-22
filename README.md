@@ -34,12 +34,25 @@ resets them.
 P pauses, Q quits to the title while paused, Esc returns to the menu from a title screen,
 M mutes and C toggles scanlines. On touch screens, buttons appear automatically.
 
-In Dune Hopper you can start at any stage you have already reached. High scores and
-progress are stored in your browser only.
+In Dune Hopper you can start at any stage you have already reached. Progress is
+stored in your browser only.
+
+## Top lists
+
+Each game has a shared top ten that everyone sees, plus a list for the device you play on.
+Press T on a title screen (or tap the top line) to open them. The shared list stores only the
+three characters you enter and the score. Without a connection the games work as usual, and
+waiting scores are sent later. The server rejects impossible scores and limits how often
+someone can send, but it cannot fully prevent cheating. Games opened with `?debug` are not sent.
 
 ## Development
 
+Run `npm install` once, then `npm test` for all tests or `npm run dev` to try the page with the
+shared lists at http://127.0.0.1:8092.
+
 - `index.html`: everything, in numbered sections
+- `netlify/functions/scores.mjs`: the shared top lists, stored in Netlify Blobs
+- `tests/scores.mjs`: tests the shared top lists with local storage
 - `tests/autodrive.mjs`: drives every Dune Hopper stage without a browser
 - `tests/arcade.mjs`: plays every level of the other five games without a browser
 - `index.html?game=dune|tide|beacon|moon|clock|post`: opens one game directly
@@ -49,5 +62,5 @@ progress are stored in your browser only.
 
 ## Hosting
 
-Import the repository in Netlify. `netlify.toml` holds the settings and publishes only
-`index.html`.
+Import the repository in Netlify. `netlify.toml` holds the settings, publishes only
+`index.html` and deploys the score function.

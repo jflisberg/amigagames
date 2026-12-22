@@ -171,3 +171,10 @@ hazards, the other is slower or clear. Players can start at any stage they have 
   in the chimney, matching ribbons double the points, and warmth is the time limit.
 - Tests: each harbour level must fail untouched and work with a reference solution, and an
   autopilot must complete every town.
+
+## 13. Shared top lists
+
+- One Netlify function (`/api/scores`) and one stored document with the ten best per game.
+- Writes only succeed if nobody else has written since the last read; otherwise it retries.
+- Scores are always saved on the device first and queued until the server has accepted them.
+- `LIMIT` in the function is the highest score accepted per game. Raise it if a game gets longer.

@@ -1,0 +1,13 @@
+{
+  "name": "seaside-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tests/serve.mjs",
+    "test": "node tests/scores.mjs && node tests/autodrive.mjs && node tests/arcade.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  }
+}

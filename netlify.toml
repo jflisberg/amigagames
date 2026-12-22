@@ -1,4 +1,8 @@
-# Publishes only the game page, not the tests or notes.
+# Publishes only the game page, not the tests or notes. The score function is deployed separately.
 [build]
   command = "mkdir -p dist && cp index.html dist/"
   publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
