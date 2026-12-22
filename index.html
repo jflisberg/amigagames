@@ -22,10 +22,10 @@ canvas{display:block}
 <body>
 <div id="wrap"><div id="box"><canvas id="cv" width="320" height="256" aria-label="Seaside Arcade games"></canvas><div id="scan"></div></div></div>
 <div id="touch">
-  <button data-k="ArrowLeft" aria-label="Steer left" style="left:14px;bottom:24px">&#9664;</button>
-  <button data-k="ArrowRight" aria-label="Steer right" style="left:102px;bottom:24px">&#9654;</button>
-  <button id="bDown" data-k="ArrowDown" aria-label="Brake or thrust" style="right:102px;bottom:24px">BRAKE</button>
-  <button id="bAct" data-k="Space" aria-label="Action or confirm" style="right:14px;bottom:24px">TYRES</button>
+  <button data-k="ArrowLeft" aria-label="Steer left" style="left:14px;bottom:64px">&#9664;</button>
+  <button data-k="ArrowRight" aria-label="Steer right" style="left:102px;bottom:64px">&#9654;</button>
+  <button id="bDown" data-k="ArrowDown" aria-label="Brake or thrust" style="right:102px;bottom:64px">BRAKE</button>
+  <button id="bAct" data-k="Space" aria-label="Action or confirm" style="right:14px;bottom:64px">TYRES</button>
   <button class="s" data-k="KeyP" aria-label="Pause" style="right:14px;top:14px">II</button>
   <button class="s" data-k="KeyM" aria-label="Mute" style="right:70px;top:14px">MUTE</button>
 </div>
@@ -1484,7 +1484,7 @@ const POST = mini({
 const DUNE = { name: 'DUNE HOPPER', touch: ['BRAKE', 'TYRES', 'ArrowDown'], open: () => go('title'), press: dunePress, update: duneUpdate, draw: duneDraw, pause, get paused() { return game.paused; }, get playing() { return game.state === 'race' || game.state === 'count'; } };
 const GAMES = [[DUNE, 'BUGGY RACING', 'dune'], [TIDE, 'BOAT RACING', 'tide'], [BEACON, 'GLASS BREAKING', 'beacon'], [MOON, 'CAVE FLYING', 'moon'], [CLOCK, 'TOY PUZZLES', 'clock'], [POST, 'CHRISTMAS FLIGHT', 'post']];
 let app = null;
-const MENU = { sel: 0, touch: ['', 'PLAY', ''], paused: false, playing: false,
+const MENU = { sel: 0, touch: ['', 'PLAY', ''], tapOnly: true, paused: false, playing: false,
   open() { AU.play('title'); AU.engine(false, 0, false, 0); },
   press(code) { const s = this.sel; if (code === 'KeyM') AU.mute(); if (code === 'KeyC') { game.scan = !game.scan; layout(); } if (/ArrowLeft|ArrowRight/.test(code)) this.sel = (s + (code === 'ArrowRight' ? 1 : 5)) % 6; if (/ArrowUp|ArrowDown/.test(code)) this.sel = (s + 3) % 6; if (this.sel !== s) AU.fx('ping'); if (/^Digit[1-6]$/.test(code)) { this.sel = +code.slice(-1) - 1; code = 'Space'; } if (code === 'Space' || code === 'Enter') { AU.fx('sel'); openApp(GAMES[this.sel][0]); } },
   click(x, y) { const i = clamp(Math.floor((x - 7) / 102), 0, 2) + (y > 155 ? 3 : 0); if (y > 70 && y < 240) { this.sel = i; this.press('Space'); } },
@@ -1507,14 +1507,22 @@ function onPress(code, ch) { app.press(code, ch); }
 function update() { app.update(); }
 function draw() { app.draw(); touchUI(); }
 let uiKey = '';
-function touchUI() { if (!isTouch) return; const pad = !(app.tapOnly && app.state !== 'name'), k = pad + app.touch[0] + app.touch[1]; if (k === uiKey) return; uiKey = k;      // tap-only games hide the buttons
+function touchUI() { if (!isTouch) return; const pad = !(app.tapOnly && app.state !== 'name') && !(app === DUNE && game.state === 'select'), k = pad + app.touch[0] + app.touch[1] + (app === DUNE ? game.state : app.state); if (k === uiKey) return; uiKey = k; placeButtons();      // tap-only screens hide the buttons
   document.querySelectorAll('#touch button:not(.s)').forEach(b => { b.style.display = pad && (b.id !== 'bDown' || app.touch[0]) ? 'block' : 'none'; }); document.getElementById('bAct').textContent = app.tapOnly ? 'OK' : app.touch[1]; }
 
 /* ---------- 16. MAIN LOOP ---------- */
 function layout() {
   const s = Math.min(innerWidth / W, innerHeight / H);
   canvas.style.width = W * s + 'px'; canvas.style.height = H * s + 'px';
-  const sc = document.getElementById('scan'); sc.style.display = game.scan ? 'block' : 'none'; sc.style.backgroundSize = '100% ' + s + 'px';
+  const sc = document.getElementById('scan'); sc.style.display = game.scan ? 'block' : 'none'; sc.style.backgroundSize = '100% ' + s + 'px'; placeButtons();
+}
+// Touch buttons stay above the host's badge in the bottom corner (56 px). While playing on wide screens such
+// as an iPad, where they lie on top of the picture, they also stay clear of the meters.
+function placeButtons() {
+  const s = Math.min(innerWidth / W, innerHeight / H), x = (innerWidth - W * s) / 2, y = (innerHeight - H * s) / 2, st = app === DUNE ? game.state : app && app.state;
+  const play = !/title|select|scores|name/.test(st || 'title'), low = 64, over = play && 178 - x - 4 * s > 8 && innerHeight - low - 76 < y + H * s;
+  const up = over ? Math.max(low, innerHeight - y - 205 * s + 6) : low, top = play && 116 - x - 3 * s > 0 && y < 60 ? y + 25 * s + 6 : 14;
+  document.querySelectorAll('#touch button').forEach(b => { if (b.classList.contains('s')) b.style.top = top + 'px'; else b.style.bottom = up + 'px'; });
 }
 addEventListener('resize', layout);
 function enableTouch() { if (!isTouch) { isTouch = true; document.getElementById('touch').style.display = 'block'; } }
