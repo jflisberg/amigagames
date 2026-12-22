@@ -1,4 +1,4 @@
-// Plays Tide Runners, Beacon Breaker and Salvage Moon without a browser.
+// Plays every game except Dune Hopper without a browser, and checks all the music patterns.
 // Usage: node tests/arcade.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -34,4 +34,23 @@ MOON.auto = M => { const s = M.s; if (s.dead > 0) { path = null; return { x: 0 }
   let bi = 0, bd = 1e9; path.forEach((p, i) => { const d = Math.hypot(p.x - s.x, p.y - s.y); if (d < bd) { bd = d; bi = i; } }); const p = path[Math.min(path.length - 1, bi + 3)], dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy) || 1, v = Math.min(30, d * 1.2), ax = (dx / d * v - s.vx) * 2.2, ay = (dy / d * v - s.vy) * 2.2 - (M.tow ? 26 : 16), a = Math.atan2(ay, ax); let e = a - s.a; e = Math.atan2(Math.sin(e), Math.cos(e)); return { x: Math.max(-1, Math.min(1, e * 6)), up: Math.abs(e) < .5 && Math.hypot(ax, ay) > 22 }; };
 let ml = 0, mt = 0, ships = MOON.lives, minF = 100; for (let t = 0; t < 60 * 1500 && MOON.state === 'play'; t++) { MOON.update(); minF = Math.min(minF, MOON.fuel); if (MOON.lv !== ml || MOON.state !== 'play') { console.log(`Moon ${ml + 1} ${CAVES[ml].name}: ${MOON.state === 'play' || MOON.won ? 'cleared' : 'FAILED'} in ${((t - mt) / 60).toFixed(0)}s, ships lost ${ships - MOON.lives}, lowest fuel ${minF.toFixed(0)}`); ml = MOON.lv; mt = t; ships = MOON.lives; minF = 100; } }
 check(MOON.won, 'Salvage Moon should be winnable, stuck in cave ' + (MOON.lv + 1) + ' with ' + MOON.pods.length + ' pods left');
+// Clockwork Harbour: every level must fail untouched and work with the reference solution [tool, x, y]
+const { CLOCK, POST, DOCKS, TOWNS, dockPlace, dockGo, postBot, AU } = box.DH;
+const SOL = [[[0, 9, 8], [0, 10, 8]], [[1, 10, 8]], [[2, 13, 4]], [[3, 9, 9]], [[0, 7, 9], [0, 8, 9], [1, 12, 8]], [[0, 14, 10], [3, 9, 9]], [[1, 4, 7], [1, 9, 7], [1, 14, 7]], [[0, 10, 10], [0, 11, 10], [1, 15, 9], [3, 17, 6]]];
+DOCKS.forEach((d, i) => check(d.m.length === 12 && d.m.every(r => r.length === 20), 'dock ' + (i + 1) + ' has a wrong size'));
+openApp(CLOCK); CLOCK.begin();
+for (let i = 0; i < DOCKS.length && CLOCK.state === 'play'; i++) {
+  const run = () => { dockGo(CLOCK); let t = 0; while (CLOCK.phase === 'run' && t++ < 60 * 120) CLOCK.update(); return CLOCK.phase; };
+  const idle = run(); check(idle === 'fail', 'dock ' + (i + 1) + ' solves itself'); while (CLOCK.phase === 'fail') CLOCK.update();
+  for (const [k, x, y] of SOL[i]) { CLOCK.tool = k; check(dockPlace(CLOCK, x, y), `dock ${i + 1} cannot place ${k} at ${x},${y}`); }
+  const res = run(); console.log(`Clockwork ${i + 1} ${DOCKS[i].name}: ${res}, aboard ${CLOCK.saved}/${CLOCK.D.need} in ${CLOCK.clk.toFixed(0)}s`); check(res === 'done', 'dock ' + (i + 1) + ' solution fails');
+  if (res !== 'done') { if (i + 1 < DOCKS.length) { box.DH.dockLevel(CLOCK, i + 1); } continue; } while (CLOCK.phase === 'done' && CLOCK.state === 'play') CLOCK.update();
+}
+openApp(POST); POST.begin(); POST.auto = postBot;
+for (let t = 0, seen = 0; t < 60 * 900 && POST.state === 'play'; t++) { POST.update(); if (POST.over && !seen) { seen = 1; console.log(`Post ${POST.lv + 1} ${TOWNS[POST.lv][0]}: ${POST.pass ? 'complete' : 'FAILED'}, delivered ${POST.got}/${POST.need} of ${POST.h.filter(h => !h.tower).length}, warmth ${POST.warm.toFixed(0)}`); } if (!POST.over) seen = 0; }
+check(POST.won, 'Midnight Post should be winnable');
+for (const [n, s] of Object.entries(AU.SONGS)) for (const p of s.pats) { check(p.lead.replace(/\|/g, ' ').trim().split(/\s+/).length === 64, n + ' lead is not 64 rows'); for (const k of ['bass', 'arp', 'dr']) check(p[k].split(' ').length === 16, n + ' ' + k + ' is not 16 rows'); }
+box.Path2D = class { constructor() { return new Proxy(this, { get: () => () => 0 }); } };
+// The menu draws using parts of the games, so it must still draw after each one has been played
+for (const g of [TIDE, BEACON, MOON, CLOCK, POST]) { openApp(g); g.begin(); for (let i = 0; i < 30; i++) g.update(); let err = ''; try { g.draw(); openApp(box.DH.MENU); box.DH.MENU.draw(); } catch (e) { err = e.message; } check(!err, 'menu after ' + g.name + ': ' + err); }
 process.exit(failed ? 1 : 0);

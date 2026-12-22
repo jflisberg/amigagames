@@ -161,3 +161,13 @@ Ideas for later: a submarine shooter, a wind-up robot puzzle game and a platform
 
 Forks (stages 2 and 5-10 have one each) split the road in two: one side is faster but has
 hazards, the other is slower or clear. Players can start at any stage they have reached.
+
+## 12. Clockwork Harbour and Midnight Post
+
+- **Clockwork Harbour**: a gentle puzzle game about guiding a crowd. Ten wind-up toys walk by
+  themselves; the player places a few tools to get enough of them to the ferry. Eight levels,
+  no weapons. Toys that fall in the water are only lost for that attempt.
+- **Midnight Post**: a Christmas flight over five towns. Timing decides whether a parcel lands
+  in the chimney, matching ribbons double the points, and warmth is the time limit.
+- Tests: each harbour level must fail untouched and work with a reference solution, and an
+  autopilot must complete every town.
